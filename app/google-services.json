@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "1090678273406",
+    "firebase_url": "https://ghost-chat-3830e-default-rtdb.firebaseio.com",
+    "project_id": "ghost-chat-3830e",
+    "storage_bucket": "ghost-chat-3830e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1090678273406:android:676aa39fad37a42692af2f",
+        "android_client_info": {
+          "package_name": "com.thepeak.ghostchat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZy7RRvpFuIhrSHPEoz4hCeEKuXysgqa0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
