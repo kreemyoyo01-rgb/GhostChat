@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="240dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="2dp">
+
+    <LinearLayout
+        android:id="@+id/chatBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#55000000"
+        android:padding="5dp"
+        android:layout_marginBottom="4dp">
+
+        <ScrollView
+            android:id="@+id/msgScroll"
+            android:layout_width="match_parent"
+            android:layout_height="96dp">
+            <LinearLayout
+                android:id="@+id/msgContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#88000000"
+        android:paddingHorizontal="4dp">
+
+        <TextView
+            android:id="@+id/dragBar"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingHorizontal="4dp"
+            android:text="⋮⋮"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnToggle"
+            android:layout_width="30dp"
+            android:layout_height="28dp"
+            android:text="👁"
+            android:textSize="11sp"
+            android:padding="0dp"
+            android:backgroundTint="#33FFFFFF" />
+
+        <EditText
+            android:id="@+id/etMsg"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="30dp"
+            android:background="@android:color/transparent"
+            android:hint="اكتب..."
+            android:textColor="#FFFFFF"
+            android:textColorHint="#CCCCCC"
+            android:textSize="11.5sp"
+            android:paddingHorizontal="6dp" />
+
+        <Button
+            android:id="@+id/btnSend"
+            android:layout_width="46dp"
+            android:layout_height="28dp"
+            android:text="إرسال"
+            android:textColor="#FFFFFF"
+            android:textSize="10.5sp"
+            android:padding="0dp"
+            android:backgroundTint="#E11D48" />
+    </LinearLayout>
+</LinearLayout>
