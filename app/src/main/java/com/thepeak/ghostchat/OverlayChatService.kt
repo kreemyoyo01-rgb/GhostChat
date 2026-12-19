@@ -189,7 +189,7 @@ class OverlayChatService : Service() {
 
         httpClient.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                mainHandler.post { onResult(null) }
+                mainHandler.post { onResult("ERR NET: ${e.message}") }
             }
             override fun onResponse(call: Call, response: Response) {
                 val resText = response.body?.string() ?: ""
@@ -201,7 +201,7 @@ class OverlayChatService : Service() {
                         .getString("content").trim()
                     mainHandler.post { onResult(content) }
                 } catch (_: Exception) {
-                    mainHandler.post { onResult(null) }
+                    mainHandler.post { onResult("ERR ${response.code}: ${resText.take(100)}") }
                 }
             }
         })
