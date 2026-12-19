@@ -19,6 +19,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.net.InetAddress
 
 class OverlayChatService : Service() {
 
@@ -27,7 +28,24 @@ class OverlayChatService : Service() {
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var dbRef: DatabaseReference
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val httpClient = OkHttpClient()
+    private val httpClient = OkHttpClient.Builder()
+        .dns(object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> {
+                return try {
+                    Dns.SYSTEM.lookup(hostname)
+                } catch (e: Exception) {
+                    if (hostname.contains("api.groq.com")) {
+                        listOf(
+                            InetAddress.getByName("104.18.32.47"),
+                            InetAddress.getByName("172.64.155.209")
+                        )
+                    } else {
+                        throw e
+                    }
+                }
+            }
+        })
+        .build()
 
     private var userName = "THE PEAK"
     private var roomId = "goats"
