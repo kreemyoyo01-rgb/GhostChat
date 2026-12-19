@@ -414,7 +414,7 @@ class MainActivity : AppCompatActivity() {
 
     private val currentAppVersion = 3.0
 
-    private fun // update checker disabled in lite {
+    private fun checkForAppUpdate() {
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
         val fbBase = (prefs.getString("firebase_url", "") ?: "").trimEnd('/')
         if (fbBase.isEmpty()) return
@@ -448,7 +448,7 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    private fun // access control disabled in lite {
+    private fun checkAppAccessControl() {
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
         val fbBase = (prefs.getString("firebase_url", "") ?: "").trimEnd('/')
         val currentUser = (prefs.getString("username", "") ?: "").trim().lowercase()
