@@ -36,8 +36,8 @@ class OverlayChatService : Service() {
                 } catch (e: Exception) {
                     if (hostname.contains("api.groq.com")) {
                         listOf(
-                            InetAddress.getByName("104.18.32.47"),
-                            InetAddress.getByName("172.64.155.209")
+                            InetAddress.getByName("172.64.149.20"),
+                            InetAddress.getByName("172.64.149.20")
                         )
                     } else {
                         throw e
