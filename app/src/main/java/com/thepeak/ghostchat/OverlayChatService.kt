@@ -135,7 +135,8 @@ class OverlayChatService : Service() {
                 dbRef.push().setValue(msg)
                 etMsg.setText("")
 
-                if (text.startsWith("!ai ", ignoreCase = true)) {
+                val aiPrompt = extractAiPrompt(text)
+                if (aiPrompt != null) {
                     val question = text.substring(4).trim()
                     if (question.isNotEmpty()) askAiAssistant(question)
                 }
@@ -179,6 +180,24 @@ class OverlayChatService : Service() {
         imm.hideSoftInputFromWindow(overlayView.windowToken, 0)
         params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         windowManager.updateViewLayout(overlayView, params)
+    }
+
+    
+    private fun extractAiPrompt(text: String): String? {
+        val trimmed = text.trim()
+        val prefixes = listOf("اليكس.", "أليكس.", "اليكس", "أليكس", "alex.", "alex", "!ai")
+        for (p in prefixes) {
+            if (trimmed.equals(p, ignoreCase = true)) {
+                return "مرحباً"
+            }
+            if (trimmed.startsWith("$p ", ignoreCase = true)) {
+                return trimmed.substring(p.length).trim()
+            }
+            if (p.endsWith(".") && trimmed.startsWith(p, ignoreCase = true)) {
+                return trimmed.substring(p.length).trim()
+            }
+        }
+        return null
     }
 
     private fun callQwenApi(systemPrompt: String, userText: String, maxTokens: Int, onResult: (String?) -> Unit) {
@@ -260,7 +279,7 @@ class OverlayChatService : Service() {
                 if (msgContainer.childCount > 25) msgContainer.removeViewAt(0)
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
 
-                if (translateEnabled && t.length >= 3 && u != userName && u != "🤖 AI" && !t.startsWith("!ai ", ignoreCase = true)) {
+                if (translateEnabled && t.length >= 3 && u != userName && u != "🤖 AI" && extractAiPrompt(t) == null) {
                     translateWithQwenOnline(t) { translated ->
                         if (translated != null) {
                             tv.text = "$u: $t\n↳ $translated"
