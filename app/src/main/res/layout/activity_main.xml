@@ -18,9 +18,25 @@
             android:textSize="24sp"
             android:textStyle="bold"
             android:gravity="center"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:id="@+id/lblAppLang"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="لغة التطبيق / App Language"
+            android:textColor="#B5BAC1"
+            android:textSize="12sp" />
+        <Spinner
+            android:id="@+id/spAppLang"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:background="#2B2D31"
+            android:layout_marginTop="4dp"
             android:layout_marginBottom="14dp" />
 
         <TextView
+            android:id="@+id/lblHandle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="اليوزر الثابت (@username)"
@@ -37,6 +53,7 @@
             android:layout_marginBottom="10dp" />
 
         <TextView
+            android:id="@+id/lblDisplayName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="اسم العرض (Display Name)"
@@ -53,6 +70,7 @@
             android:layout_marginBottom="10dp" />
 
         <TextView
+            android:id="@+id/lblRoomId"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="الغرفة / الجروب (Room ID)"
@@ -69,6 +87,7 @@
             android:layout_marginBottom="12dp" />
 
         <TextView
+            android:id="@+id/lblColor"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="اختر لون الاسم / البروفايل (Gradient)"
@@ -90,7 +109,7 @@
             android:id="@+id/tvPreviewName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="معاينة الاسم: THE PEAK"
+            android:text="معاينة: THE PEAK"
             android:textSize="16sp"
             android:textStyle="bold"
             android:padding="10dp"
@@ -124,6 +143,7 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/lblTargetLang"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="لغة الترجمة في الشات العائم"
