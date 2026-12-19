@@ -206,7 +206,7 @@ class OverlayChatService : Service() {
             put(JSONObject().apply { put("role", "user"); put("content", userText) })
         }
         val bodyJson = JSONObject().apply {
-            put("model", "claude-3-5-haiku-latest")
+            put("model", "claude-haiku-5-5")
             put("max_tokens", maxTokens)
             put("system", systemPrompt)
             put("messages", messages)
