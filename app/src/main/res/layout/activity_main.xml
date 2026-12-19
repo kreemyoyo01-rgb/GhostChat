@@ -1,50 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0D0816"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="24dp">
+    android:background="#1E1F22"
+    android:padding="16dp">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="GhostChat Overlay"
-        android:textColor="#FFFFFF"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="20dp" />
+        android:orientation="vertical">
 
-    <EditText
-        android:id="@+id/etName"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="#1A1229"
-        android:hint="اسمك (مثلاً: THE PEAK)"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#94A3B8"
-        android:paddingHorizontal="12dp"
-        android:layout_marginBottom="12dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="GhostChat v3.0"
+            android:textColor="#5865F2"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginBottom="16dp" />
 
-    <EditText
-        android:id="@+id/etRoom"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="#1A1229"
-        android:hint="اسم الغرفة (مثلاً: goats)"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#94A3B8"
-        android:paddingHorizontal="12dp"
-        android:layout_marginBottom="20dp" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="الاسم (Username)"
+            android:textColor="#B5BAC1"
+            android:textSize="12sp" />
+        <EditText
+            android:id="@+id/etUserName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="THE PEAK"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#80848E"
+            android:backgroundTint="#5865F2"
+            android:layout_marginBottom="10dp" />
 
-    <Button
-        android:id="@+id/btnStart"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:backgroundTint="#E11D48"
-        android:text="تشغيل الشات العائم"
-        android:textColor="#FFFFFF"
-        android:textSize="16sp"
-        android:textStyle="bold" />
-</LinearLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="الغرفة (Room ID)"
+            android:textColor="#B5BAC1"
+            android:textSize="12sp" />
+        <EditText
+            android:id="@+id/etRoomId"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="goats"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#80848E"
+            android:backgroundTint="#5865F2"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="لون الاسم (Hex Color)"
+            android:textColor="#B5BAC1"
+            android:textSize="12sp" />
+        <EditText
+            android:id="@+id/etUserColor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="#5865F2"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#80848E"
+            android:backgroundTint="#5865F2"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="رابط صورة البروفايل (PNG / GIF)"
+            android:textColor="#B5BAC1"
+            android:textSize="12sp" />
+        <EditText
+            android:id="@+id/etAvatarUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="https://.../avatar.gif"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#80848E"
+            android:backgroundTint="#5865F2"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="رابط البانر (PNG / GIF)"
+            android:textColor="#B5BAC1"
+            android:textSize="12sp" />
+        <EditText
+            android:id="@+id/etBannerUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="https://.../banner.gif"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#80848E"
+            android:backgroundTint="#5865F2"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="لغة الترجمة المستهدفة (Target Language)"
+            android:textColor="#B5BAC1"
+            android:textSize="12sp" />
+        <Spinner
+            android:id="@+id/spTargetLang"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:background="#2B2D31"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="20dp" />
+
+        <Button
+            android:id="@+id/btnStart"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="حفظ وتشغيل الشات العائم"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#5865F2" />
+
+    </LinearLayout>
+</ScrollView>
