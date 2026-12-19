@@ -1,4 +1,8 @@
 package com.thepeak.ghostchat
+import kotlin.concurrent.thread
+import java.net.URL
+import org.json.JSONObject
+import android.app.AlertDialog
 
 import android.content.Context
 import android.content.Intent
@@ -154,6 +158,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        checkForAppUpdate()
         setContentView(R.layout.activity_main)
 
         val prefs = getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
@@ -405,4 +410,40 @@ class MainActivity : AppCompatActivity() {
         openRoom(activeRoom)
         switchTab(0)
     }
+
+    private val currentAppVersion = 3.0
+
+    private fun checkForAppUpdate() {
+        val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
+        val fbBase = (prefs.getString("firebase_url", "") ?: "").trimEnd('/')
+        if (fbBase.isEmpty()) return
+
+        thread {
+            try {
+                val res = URL("$fbBase/config/app_update.json").readText()
+                if (res.isBlank() || res == "null") return@thread
+                val json = JSONObject(res)
+                val latest = json.optDouble("latest_version", currentAppVersion)
+                val apkUrl = json.optString("apk_url", "")
+                val notes = json.optString("notes", "يوجد تحديث جديد للتطبيق.")
+
+                if (latest > currentAppVersion && apkUrl.isNotBlank()) {
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            AlertDialog.Builder(this)
+                                .setTitle("تحديث جديد متاح ($latest)")
+                                .setMessage(notes)
+                                .setPositiveButton("تحديث الآن") { _, _ ->
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl))
+                                    startActivity(intent)
+                                }
+                                .setNegativeButton("لاحقاً", null)
+                                .show()
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
 }
