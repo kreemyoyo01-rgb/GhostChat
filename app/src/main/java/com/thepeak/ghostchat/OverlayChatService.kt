@@ -192,7 +192,7 @@ class OverlayChatService : Service() {
     private var aiSystemTranslate: String = "You are a silent translator. Output ONLY the exact translation of the message. No explanations, no notes, no prefixes."
     private var aiSystemAlex: String = "You are Alex (اليكس), a smart assistant in a gaming chat overlay. Respond concisely when the question is simple, and give more detail only when needed. Reply in the same language the user used."
 
-    private fun // AI sync disabled in lite {
+    private fun syncAiConfigFromFirebase() {
         val fbBase = (getSharedPreferences("ghostchat_prefs", MODE_PRIVATE).getString("firebase_url", "") ?: "").trimEnd('/')
         if (fbBase.isEmpty()) return
         val req = Request.Builder()
@@ -216,7 +216,7 @@ class OverlayChatService : Service() {
         })
     }
 
-    private fun extractAiPrompt(text: String): String? { return null // disabled
+    private fun extractAiPrompt(text: String): String? { return null
 
         val trimmed = text.trim()
         val prefixes = listOf("اليكس.", "أليكس.", "اليكس", "أليكس", "alex.", "alex", "!ai")
