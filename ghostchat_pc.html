@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostChat PC</title>
+  <style>
+    :root {
+      --bg-dark: #111214;
+      --bg-side: #1e1f22;
+      --bg-chat: #2b2d31;
+      --bg-input: #383a40;
+      --accent: #e11d48;
+      --accent-hover: #be123c;
+      --text: #f2f3f5;
+      --muted: #949ba4;
+      --border: #232428;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text); height: 100vh; display: flex; overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px; background: var(--bg-side); border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 14px; gap: 12px;
+    }
+    .brand { font-size: 18px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .brand span { color: var(--accent); }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; background: var(--bg-dark); color: var(--text); border: 1px solid #35373c;
+      border-radius: 6px; padding: 8px 10px; font-size: 13px; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 6px;
+      padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-sec { background: #3f4147; }
+    .btn-sec:hover { background: #4e5058; }
+    .status { font-size: 12px; color: var(--muted); padding: 6px 8px; background: var(--bg-dark); border-radius: 6px; }
+    .status.ok { color: #22c55e; }
+    .status.err { color: #ef4444; }
+    .hint { font-size: 11px; color: var(--muted); line-height: 1.5; margin-top: auto; background: rgba(255,255,255,0.03); padding: 8px; border-radius: 6px; }
+
+    /* Chat Area */
+    .main { flex: 1; display: flex; flex-direction: column; background: var(--bg-chat); }
+    .topbar {
+      height: 52px; padding: 0 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; font-weight: 700;
+    }
+    .room-badge { color: var(--muted); font-size: 13px; font-weight: 500; }
+    .messages {
+      flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      background: rgba(0,0,0,0.22); border-radius: 8px; padding: 9px 12px;
+      max-width: 82%; line-height: 1.5; border-right: 3px solid transparent;
+    }
+    .msg.me { align-self: flex-start; border-right-color: var(--accent); background: rgba(225,29,72,0.12); }
+    .msg.other { align-self: flex-end; border-right-color: #6366f1; }
+    .msg.alex { align-self: flex-end; border-right-color: #10b981; background: rgba(16,185,129,0.12); }
+    .msg-head { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 12px; }
+    .msg-user { font-weight: 700; }
+    .msg-time { color: var(--muted); font-size: 11px; }
+    .msg-text { font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+    .msg-tr {
+      margin-top: 5px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.12);
+      font-size: 12.5px; color: #fde047;
+    }
+    .composer {
+      padding: 12px 16px; background: var(--bg-chat); border-top: 1px solid var(--border);
+      display: flex; gap: 8px;
+    }
+    .composer input {
+      flex: 1; background: var(--bg-input); color: var(--text); border: none;
+      border-radius: 8px; padding: 11px 14px; font-size: 14px; outline: none;
+    }
+    .composer button { padding: 0 20px; }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="brand">👻 GhostChat <span>PC</span></div>
+
+    <div class="field">
+      <label>اسمك (Username)</label>
+      <input id="inpUser" type="text" placeholder="مثال: VEXARIA" />
+    </div>
+
+    <div class="field">
+      <label>الغرفة (Room ID)</label>
+      <input id="inpRoom" type="text" placeholder="general" value="general" />
+    </div>
+
+    <div class="field">
+      <label>لغة الترجمة عندك فقط</label>
+      <select id="selLang">
+        <option value="Arabic">العربية (Arabic)</option>
+        <option value="English">English</option>
+        <option value="Spanish">Español</option>
+        <option value="French">Français</option>
+        <option value="off">إيقاف الترجمة</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>رابط Firebase URL</label>
+      <input id="inpFb" type="text" placeholder="https://xxxx-default-rtdb.firebaseio.com" />
+    </div>
+
+    <div class="field">
+      <label>مفتاح Claude API (اختياري للترجمة واليكس)</label>
+      <input id="inpKey" type="password" placeholder="sk-ant-..." />
+    </div>
+
+    <button class="btn" id="btnConnect">اتصال / حفظ الإعدادات</button>
+    <div class="status" id="statusBox">غير متصل — أدخل رابط Firebase</div>
+
+    <div class="hint">
+      • الترجمة تظهر لك <b>أنت فقط</b>.<br>
+      • اكتب <b>اليكس</b> أو <b>alex</b> لسؤال المساعد، وسيصل رده <b>للجميع</b> في الغرفة.<br>
+      • يعمل على نفس غرف تطبيق الأندرويد.
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div># <span id="roomTitle">general</span></div>
+      <div class="room-badge">GhostChat Web • claude-haiku-5-5</div>
+    </div>
+
+    <div class="messages" id="msgList"></div>
+
+    <form class="composer" id="sendForm">
+      <input id="inpMsg" type="text" placeholder="اكتب رسالة أو (اليكس / alex ...) لسؤال الذكاء الاصطناعي..." autocomplete="off" />
+      <button class="btn" type="submit">إرسال</button>
+    </form>
+  </main>
+
+  <script>
+    // ====== إعدادات افتراضية (تقدر تملأها هنا أو من الواجهة) ======
+    const DEFAULT_FIREBASE_URL = ""; // مثال: https://ghostchat-xxxx-default-rtdb.firebaseio.com
+    const DEFAULT_CLAUDE_KEY   = ""; // مثال: sk-ant-...
+    const CLAUDE_MODEL = "claude-haiku-5-5";
+    // ===============================================================
+
+    const $ = id => document.getElementById(id);
+    const seenIds = new Set();
+    let pollTimer = null;
+
+    let cfg = {
+      user: localStorage.getItem("gc_user") || "User",
+      room: localStorage.getItem("gc_room") || "general",
+      lang: localStorage.getItem("gc_lang") || "Arabic",
+      fb:   localStorage.getItem("gc_fb")   || DEFAULT_FIREBASE_URL,
+      key:  localStorage.getItem("gc_key")  || DEFAULT_CLAUDE_KEY,
+    };
+
+    $("inpUser").value = cfg.user;
+    $("inpRoom").value = cfg.room;
+    $("selLang").value = cfg.lang;
+    $("inpFb").value   = cfg.fb;
+    $("inpKey").value  = cfg.key;
+    $("roomTitle").textContent = cfg.room;
+
+    function setStatus(txt, cls = "") {
+      const el = $("statusBox");
+      el.textContent = txt;
+      el.className = "status " + cls;
+    }
+
+    function normalizeFbUrl(u) {
+      return (u || "").trim().replace(/\/+$/, "");
+    }
+
+    function extractAiPrompt(text) {
+      const t = (text || "").trim();
+      const prefixes = ["اليكس.", "أليكس.", "اليكس", "أليكس", "alex.", "alex", "!ai"];
+      for (const p of prefixes) {
+        if (t.toLowerCase() === p.toLowerCase()) return "مرحباً";
+        if (t.toLowerCase().startsWith((p + " ").toLowerCase())) return t.slice(p.length).trim();
+        if (p.endsWith(".") && t.toLowerCase().startsWith(p.toLowerCase())) return t.slice(p.length).trim();
+      }
+      return null;
+    }
+
+    async function callClaude(systemPrompt, userText, maxTokens = 300) {
+      if (!cfg.key) return null;
+      try {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "x-api-key": cfg.key,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true",
+            "content-type": "application/json"
+          },
+          body: JSON.stringify({
+            model: CLAUDE_MODEL,
+            max_tokens: maxTokens,
+            system: systemPrompt,
+            messages: [{ role: "user", content: userText }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) return null;
+        if (Array.isArray(data.content)) {
+          const item = data.content.find(c => c && c.type === "text" && c.text);
+          if (item) return item.text.trim();
+        }
+      } catch (e) {
+        console.warn("Claude error:", e);
+      }
+      return null;
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "";
+      const d = new Date(Number(ts));
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderMessage(id, m) {
+      if (seenIds.has(id)) return;
+      seenIds.add(id);
+
+      const sender = m.sender || m.user || m.username || m.name || "Unknown";
+      const text = m.text || m.message || m.body || "";
+      const ts = m.timestamp || m.time || Date.now();
+      if (!text) return;
+
+      const div = document.createElement("div");
+      const isMe = sender.toLowerCase() === cfg.user.toLowerCase();
+      const isAlex = sender.toLowerCase() === "alex" || sender === "اليكس";
+      div.className = "msg " + (isAlex ? "alex" : isMe ? "me" : "other");
+
+      const head = document.createElement("div");
+      head.className = "msg-head";
+      head.innerHTML = `<span class="msg-user"></span><span class="msg-time">${formatTime(ts)}</span>`;
+      head.querySelector(".msg-user").textContent = sender;
+
+      const body = document.createElement("div");
+      body.className = "msg-text";
+      body.textContent = text;
+
+      div.appendChild(head);
+      div.appendChild(body);
+      $("msgList").appendChild(div);
+      $("msgList").scrollTop = $("msgList").scrollHeight;
+
+      // ترجمة تلقائية محلية عندك فقط لرسائل الآخرين
+      if (!isMe && !isAlex && cfg.lang !== "off" && cfg.key && extractAiPrompt(text) === null) {
+        callClaude(
+          `You are a silent translator. Output ONLY the exact ${cfg.lang} translation of the message. No explanations, no notes, no prefixes. If it is slang (like fyi, bbs, nvm, idc), translate its meaning briefly.`,
+          text,
+          300
+        ).then(tr => {
+          if (tr && tr.toLowerCase() !== text.trim().toLowerCase()) {
+            const trEl = document.createElement("div");
+            trEl.className = "msg-tr";
+            trEl.textContent = "↳ " + tr;
+            div.appendChild(trEl);
+            $("msgList").scrollTop = $("msgList").scrollHeight;
+          }
+        });
+      }
+    }
+
+    async function fetchMessages() {
+      const base = normalizeFbUrl(cfg.fb);
+      if (!base) return;
+      try {
+        const res = await fetch(`${base}/rooms/${encodeURIComponent(cfg.room)}/messages.json`);
+        if (!res.ok) {
+          setStatus("خطأ في الاتصال بـ Firebase: " + res.status, "err");
+          return;
+        }
+        const data = await res.json();
+        setStatus("متصل • الغرفة: " + cfg.room, "ok");
+        if (!data) return;
+        const entries = Object.entries(data).sort((a, b) => {
+          const ta = Number((a[1] && (a[1].timestamp || a[1].time)) || 0);
+          const tb = Number((b[1] && (b[1].timestamp || b[1].time)) || 0);
+          return ta - tb;
+        });
+        for (const [id, m] of entries) {
+          if (m && typeof m === "object") renderMessage(id, m);
+        }
+      } catch (e) {
+        setStatus("تعذر الوصول إلى Firebase", "err");
+      }
+    }
+
+    async function sendToFirebase(sender, text) {
+      const base = normalizeFbUrl(cfg.fb);
+      if (!base) return;
+      await fetch(`${base}/rooms/${encodeURIComponent(cfg.room)}/messages.json`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sender,
+          user: sender,
+          text,
+          timestamp: Date.now()
+        })
+      });
+    }
+
+    function connect() {
+      cfg.user = $("inpUser").value.trim() || "User";
+      cfg.room = $("inpRoom").value.trim() || "general";
+      cfg.lang = $("selLang").value;
+      cfg.fb   = normalizeFbUrl($("inpFb").value);
+      cfg.key  = $("inpKey").value.trim();
+
+      localStorage.setItem("gc_user", cfg.user);
+      localStorage.setItem("gc_room", cfg.room);
+      localStorage.setItem("gc_lang", cfg.lang);
+      localStorage.setItem("gc_fb",   cfg.fb);
+      localStorage.setItem("gc_key",  cfg.key);
+
+      $("roomTitle").textContent = cfg.room;
+      seenIds.clear();
+      $("msgList").innerHTML = "";
+
+      if (pollTimer) clearInterval(pollTimer);
+      if (!cfg.fb) {
+        setStatus("أدخل رابط Firebase URL أولاً", "err");
+        return;
+      }
+      fetchMessages();
+      pollTimer = setInterval(fetchMessages, 2500);
+    }
+
+    $("btnConnect").addEventListener("click", connect);
+
+    $("sendForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = $("inpMsg").value.trim();
+      if (!text || !cfg.fb) return;
+      $("inpMsg").value = "";
+
+      await sendToFirebase(cfg.user, text);
+      await fetchMessages();
+
+      const aiPrompt = extractAiPrompt(text);
+      if (aiPrompt !== null) {
+        if (!cfg.key) {
+          alert("أدخل مفتاح Claude API في الإعدادات الجانبية لتشغيل اليكس.");
+          return;
+        }
+        const reply = await callClaude(
+          "You are Alex (اليكس), a smart assistant in a gaming chat. Respond concisely when the question is simple, and give more detail only when needed. Reply in the same language the user used.",
+          aiPrompt,
+          500
+        );
+        if (reply) {
+          await sendToFirebase("Alex", reply);
+          await fetchMessages();
+        }
+      }
+    });
+
+    if (cfg.fb) connect();
+  </script>
+</body>
+</html>
