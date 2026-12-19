@@ -12,7 +12,7 @@ import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.*
 
 class MainActivity : AppCompatActivity() {
 
@@ -20,17 +20,15 @@ class MainActivity : AppCompatActivity() {
     private var selectedColor2 = "#9B59B6"
     private val MAX_EMOJIS = 30
     private var currentUiLang = "ar"
+    private var activeRoom = "goats"
+    private var chatListener: ChildEventListener? = null
+    private var chatRef: DatabaseReference? = null
 
     private val pickAvatarLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
                 .edit().putString("USER_AVATAR", uri.toString()).apply()
-            val msg = when (currentUiLang) {
-                "en" -> "Avatar/GIF saved!"
-                "es" -> "¡Avatar/GIF guardado!"
-                else -> "تم حفظ صورة/GIF البروفايل!"
-            }
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "تم حفظ صورة/GIF البروفايل!", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -39,28 +37,20 @@ class MainActivity : AppCompatActivity() {
             val prefs = getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
             val saved = prefs.getStringSet("CUSTOM_EMOJIS", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
             if (saved.size >= MAX_EMOJIS) {
-                val fullMsg = when (currentUiLang) {
-                    "en" -> "Max limit reached ($MAX_EMOJIS emojis)!"
-                    "es" -> "¡Límite máximo alcanzado ($MAX_EMOJIS emojis)!"
-                    else -> "وصلت للحد الأقصى ($MAX_EMOJIS إيموجي)!"
-                }
-                Toast.makeText(this, fullMsg, Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "وصلت للحد الأقصى ($MAX_EMOJIS)!", Toast.LENGTH_SHORT).show()
                 return@registerForActivityResult
             }
             saved.add(uri.toString())
             prefs.edit().putStringSet("CUSTOM_EMOJIS", saved).apply()
             applyUiLanguage(currentUiLang, saved.size)
-            val okMsg = when (currentUiLang) {
-                "en" -> "Custom emoji added to overlay!"
-                "es" -> "¡Emoji añadido al chat flotante!"
-                else -> "تمت إضافة الإيموجي المخصص للشات العائم!"
-            }
-            Toast.makeText(this, okMsg, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun applyUiLanguage(lang: String, emojiCount: Int) {
         currentUiLang = lang
+        val tabProfile = findViewById<Button>(R.id.tabProfile)
+        val tabFriends = findViewById<Button>(R.id.tabFriends)
+        val tabChat = findViewById<Button>(R.id.tabChat)
         val lblAppLang = findViewById<TextView>(R.id.lblAppLang)
         val lblHandle = findViewById<TextView>(R.id.lblHandle)
         val lblDisplayName = findViewById<TextView>(R.id.lblDisplayName)
@@ -70,46 +60,42 @@ class MainActivity : AppCompatActivity() {
         val btnPickAvatar = findViewById<Button>(R.id.btnPickAvatar)
         val btnPickEmoji = findViewById<Button>(R.id.btnPickEmoji)
         val btnStart = findViewById<Button>(R.id.btnStart)
-        val etUserName = findViewById<EditText>(R.id.etUserName)
         val tvPreview = findViewById<TextView>(R.id.tvPreviewName)
-        val uName = etUserName.text.toString().ifBlank { "THE PEAK" }
+        val btnAddFriend = findViewById<Button>(R.id.btnAddFriend)
+        val btnJoinGroup = findViewById<Button>(R.id.btnJoinGroup)
+        val btnLaunchOverlay = findViewById<Button>(R.id.btnLaunchOverlayFromChat)
+        val uName = findViewById<EditText>(R.id.etUserName).text.toString().ifBlank { "THE PEAK" }
 
         when (lang) {
             "en" -> {
-                lblAppLang.text = "App Language"
-                lblHandle.text = "Fixed Username (@username)"
-                lblDisplayName.text = "Display Name"
-                lblRoomId.text = "Room / Group ID"
+                tabProfile.text = "Profile"; tabFriends.text = "Friends"; tabChat.text = "Chat"
+                lblAppLang.text = "App Language"; lblHandle.text = "Fixed Username (@username)"
+                lblDisplayName.text = "Display Name"; lblRoomId.text = "Current Room / Group"
                 lblColor.text = "Choose Name / Profile Color (Gradient)"
-                lblTargetLang.text = "Overlay Chat Translation Language"
-                btnPickAvatar.text = "Pick Avatar/GIF"
-                btnPickEmoji.text = "+ Add Emoji ($emojiCount/$MAX_EMOJIS)"
-                btnStart.text = "Save & Launch Floating Chat"
-                tvPreview.text = "Preview: $uName"
+                lblTargetLang.text = "Overlay Translation Language"
+                btnPickAvatar.text = "Pick Avatar/GIF"; btnPickEmoji.text = "+ Emoji ($emojiCount/$MAX_EMOJIS)"
+                btnStart.text = "Save & Launch Floating Chat"; tvPreview.text = "Preview: $uName"
+                btnAddFriend.text = "Add"; btnJoinGroup.text = "Join"; btnLaunchOverlay.text = "Float"
             }
             "es" -> {
-                lblAppLang.text = "Idioma de la app"
-                lblHandle.text = "Usuario fijo (@username)"
-                lblDisplayName.text = "Nombre visible"
-                lblRoomId.text = "Sala / Grupo (Room ID)"
+                tabProfile.text = "Perfil"; tabFriends.text = "Amigos"; tabChat.text = "Chat"
+                lblAppLang.text = "Idioma de la app"; lblHandle.text = "Usuario fijo (@username)"
+                lblDisplayName.text = "Nombre visible"; lblRoomId.text = "Sala / Grupo actual"
                 lblColor.text = "Color del nombre / perfil (Gradiente)"
-                lblTargetLang.text = "Idioma de traducción del chat"
-                btnPickAvatar.text = "Elegir Avatar/GIF"
-                btnPickEmoji.text = "+ Añadir Emoji ($emojiCount/$MAX_EMOJIS)"
-                btnStart.text = "Guardar y abrir chat flotante"
-                tvPreview.text = "Vista previa: $uName"
+                lblTargetLang.text = "Idioma de traducción"
+                btnPickAvatar.text = "Elegir Avatar/GIF"; btnPickEmoji.text = "+ Emoji ($emojiCount/$MAX_EMOJIS)"
+                btnStart.text = "Guardar y abrir chat flotante"; tvPreview.text = "Vista previa: $uName"
+                btnAddFriend.text = "Añadir"; btnJoinGroup.text = "Entrar"; btnLaunchOverlay.text = "Flotar"
             }
             else -> {
-                lblAppLang.text = "لغة التطبيق / App Language"
-                lblHandle.text = "اليوزر الثابت (@username)"
-                lblDisplayName.text = "اسم العرض (Display Name)"
-                lblRoomId.text = "الغرفة / الجروب (Room ID)"
+                tabProfile.text = "البروفايل"; tabFriends.text = "الأصدقاء"; tabChat.text = "الشات"
+                lblAppLang.text = "لغة التطبيق / App Language"; lblHandle.text = "اليوزر الثابت (@username)"
+                lblDisplayName.text = "اسم العرض (Display Name)"; lblRoomId.text = "الغرفة / الجروب الحالي"
                 lblColor.text = "اختر لون الاسم / البروفايل (Gradient)"
                 lblTargetLang.text = "لغة الترجمة في الشات العائم"
-                btnPickAvatar.text = "اختيار صورة/GIF"
-                btnPickEmoji.text = "+ إضافة إيموجي ($emojiCount/$MAX_EMOJIS)"
-                btnStart.text = "حفظ وتشغيل الشات العائم"
-                tvPreview.text = "معاينة: $uName"
+                btnPickAvatar.text = "اختيار صورة/GIF"; btnPickEmoji.text = "+ إضافة إيموجي ($emojiCount/$MAX_EMOJIS)"
+                btnStart.text = "حفظ وتشغيل الشات العائم"; tvPreview.text = "معاينة: $uName"
+                btnAddFriend.text = "إضافة"; btnJoinGroup.text = "دخول"; btnLaunchOverlay.text = "فتح عائم"
             }
         }
     }
@@ -119,6 +105,29 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         val prefs = getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
+        val sectionProfile = findViewById<View>(R.id.sectionProfile)
+        val sectionFriends = findViewById<View>(R.id.sectionFriends)
+        val sectionChat = findViewById<View>(R.id.sectionChat)
+        val tabProfile = findViewById<Button>(R.id.tabProfile)
+        val tabFriends = findViewById<Button>(R.id.tabFriends)
+        val tabChat = findViewById<Button>(R.id.tabChat)
+
+        fun switchTab(idx: Int) {
+            sectionProfile.visibility = if (idx == 0) View.VISIBLE else View.GONE
+            sectionFriends.visibility = if (idx == 1) View.VISIBLE else View.GONE
+            sectionChat.visibility = if (idx == 2) View.VISIBLE else View.GONE
+            tabProfile.setBackgroundColor(Color.parseColor(if (idx == 0) "#5865F2" else "#2B2D31"))
+            tabFriends.setBackgroundColor(Color.parseColor(if (idx == 1) "#5865F2" else "#2B2D31"))
+            tabChat.setBackgroundColor(Color.parseColor(if (idx == 2) "#5865F2" else "#2B2D31"))
+            tabProfile.setTextColor(Color.parseColor(if (idx == 0) "#FFFFFF" else "#B5BAC1"))
+            tabFriends.setTextColor(Color.parseColor(if (idx == 1) "#FFFFFF" else "#B5BAC1"))
+            tabChat.setTextColor(Color.parseColor(if (idx == 2) "#FFFFFF" else "#B5BAC1"))
+        }
+
+        tabProfile.setOnClickListener { switchTab(0) }
+        tabFriends.setOnClickListener { switchTab(1) }
+        tabChat.setOnClickListener { switchTab(2) }
+
         val spAppLang = findViewById<Spinner>(R.id.spAppLang)
         val etHandle = findViewById<EditText>(R.id.etHandle)
         val etUserName = findViewById<EditText>(R.id.etUserName)
@@ -133,7 +142,6 @@ class MainActivity : AppCompatActivity() {
         val appLangLabels = listOf("العربية (Arabic)", "English", "Español (Spanish)")
         val appLangCodes = listOf("ar", "en", "es")
         spAppLang.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, appLangLabels)
-
         val savedUiLang = prefs.getString("APP_UI_LANG", "ar") ?: "ar"
         spAppLang.setSelection(appLangCodes.indexOf(savedUiLang).takeIf { it >= 0 } ?: 0)
 
@@ -142,14 +150,14 @@ class MainActivity : AppCompatActivity() {
 
         etHandle.setText(prefs.getString("USER_HANDLE", "thepeak"))
         etUserName.setText(prefs.getString("USER_NAME", "THE PEAK"))
-        etRoomId.setText(prefs.getString("ROOM_ID", "goats"))
+        activeRoom = prefs.getString("ROOM_ID", "goats") ?: "goats"
+        etRoomId.setText(activeRoom)
         selectedColor = prefs.getString("USER_COLOR", "#5865F2") ?: "#5865F2"
         selectedColor2 = prefs.getString("USER_COLOR_2", "#9B59B6") ?: "#9B59B6"
         val currentEmojis = prefs.getStringSet("CUSTOM_EMOJIS", emptySet())?.size ?: 0
+        spTargetLang.setSelection(langs.indexOf(prefs.getString("TARGET_LANG", "Arabic")).takeIf { it >= 0 } ?: 0)
 
-        val savedLang = prefs.getString("TARGET_LANG", "Arabic")
-        spTargetLang.setSelection(langs.indexOf(savedLang).takeIf { it >= 0 } ?: 0)
-
+        // إصلاح وضوح نص المعاينة باللون الأبيض
         fun updatePreview() {
             val name = etUserName.text.toString().ifBlank { "THE PEAK" }
             tvPreview.text = when (currentUiLang) {
@@ -157,20 +165,19 @@ class MainActivity : AppCompatActivity() {
                 "es" -> "Vista previa: $name"
                 else -> "معاينة: $name"
             }
-            tvPreview.setTextColor(Color.parseColor(selectedColor))
-            val gd = GradientDrawable(
+            tvPreview.setTextColor(Color.WHITE)
+            tvPreview.setShadowLayer(4f, 0f, 1f, Color.BLACK)
+            tvPreview.background = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Color.parseColor(selectedColor), Color.parseColor(selectedColor2))
             ).apply { cornerRadius = 16f }
-            tvPreview.background = gd
         }
 
         spAppLang.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val code = appLangCodes[position]
                 prefs.edit().putString("APP_UI_LANG", code).apply()
-                val count = prefs.getStringSet("CUSTOM_EMOJIS", emptySet())?.size ?: 0
-                applyUiLanguage(code, count)
+                applyUiLanguage(code, prefs.getStringSet("CUSTOM_EMOJIS", emptySet())?.size ?: 0)
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
@@ -185,9 +192,8 @@ class MainActivity : AppCompatActivity() {
             Pair("#F1C40F", "#E67E22"),
             Pair("#FF4757", "#2F3542"),
             Pair("#2ECC71", "#16A085"),
-            Pair("#FFFFFF", "#B5BAC1")
+            Pair("#4F545C", "#2B2D31")
         )
-
         presets.forEach { (c1, c2) ->
             val circle = TextView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(90, 90).apply { setMargins(8, 0, 8, 0) }
@@ -195,11 +201,7 @@ class MainActivity : AppCompatActivity() {
                     GradientDrawable.Orientation.TL_BR,
                     intArrayOf(Color.parseColor(c1), Color.parseColor(c2))
                 ).apply { shape = GradientDrawable.OVAL }
-                setOnClickListener {
-                    selectedColor = c1
-                    selectedColor2 = c2
-                    updatePreview()
-                }
+                setOnClickListener { selectedColor = c1; selectedColor2 = c2; updatePreview() }
             }
             paletteLayout.addView(circle)
         }
@@ -207,43 +209,148 @@ class MainActivity : AppCompatActivity() {
         btnPickAvatar.setOnClickListener { pickAvatarLauncher.launch("image/*") }
         btnPickEmoji.setOnClickListener { pickEmojiLauncher.launch("image/*") }
 
+        fun launchOverlay(room: String) {
+            val uName = etUserName.text.toString().trim().ifEmpty { "THE PEAK" }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                return
+            }
+            startService(Intent(this, OverlayChatService::class.java).apply {
+                putExtra("USER_NAME", uName)
+                putExtra("ROOM_ID", room)
+            })
+            moveTaskToBack(true)
+        }
+
         btnStart.setOnClickListener {
             val handle = etHandle.text.toString().trim().lowercase().ifEmpty { "thepeak" }
             val uName = etUserName.text.toString().trim().ifEmpty { "THE PEAK" }
-            val rId = etRoomId.text.toString().trim().ifEmpty { "goats" }
-            val tLang = langs[spTargetLang.selectedItemPosition]
-
+            activeRoom = etRoomId.text.toString().trim().ifEmpty { "goats" }
             prefs.edit()
                 .putString("USER_HANDLE", handle)
                 .putString("USER_NAME", uName)
-                .putString("ROOM_ID", rId)
+                .putString("ROOM_ID", activeRoom)
                 .putString("USER_COLOR", selectedColor)
                 .putString("USER_COLOR_2", selectedColor2)
-                .putString("TARGET_LANG", tLang)
+                .putString("TARGET_LANG", langs[spTargetLang.selectedItemPosition])
                 .apply()
-
             FirebaseDatabase.getInstance().getReference("users/$handle").setValue(
                 mapOf("name" to uName, "color" to selectedColor, "color2" to selectedColor2)
             )
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-                val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-                startActivity(intent)
-                val permMsg = when (currentUiLang) {
-                    "en" -> "Allow overlay permission then press again"
-                    "es" -> "Permite superposición y pulsa de nuevo"
-                    else -> "اسمح بالظهور فوق التطبيقات ثم اضغط تاني"
-                }
-                Toast.makeText(this, permMsg, Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
-            val serviceIntent = Intent(this, OverlayChatService::class.java).apply {
-                putExtra("USER_NAME", uName)
-                putExtra("ROOM_ID", rId)
-            }
-            startService(serviceIntent)
-            moveTaskToBack(true)
+            launchOverlay(activeRoom)
         }
+
+        // --- إعداد الشات الداخلي ---
+        val tvActiveRoom = findViewById<TextView>(R.id.tvActiveRoom)
+        val msgContainer = findViewById<LinearLayout>(R.id.inAppMsgContainer)
+        val msgScroll = findViewById<ScrollView>(R.id.inAppMsgScroll)
+        val etInAppMsg = findViewById<EditText>(R.id.etInAppMsg)
+        val btnInAppSend = findViewById<Button>(R.id.btnInAppSend)
+        findViewById<Button>(R.id.btnLaunchOverlayFromChat).setOnClickListener { launchOverlay(activeRoom) }
+
+        fun openRoom(room: String) {
+            activeRoom = room
+            prefs.edit().putString("ROOM_ID", room).apply()
+            etRoomId.setText(room)
+            tvActiveRoom.text = "# $room"
+            msgContainer.removeAllViews()
+            chatListener?.let { chatRef?.removeEventListener(it) }
+            chatRef = FirebaseDatabase.getInstance().getReference("rooms/$room/messages")
+            chatListener = object : ChildEventListener {
+                override fun onChildAdded(s: DataSnapshot, p: String?) {
+                    val u = s.child("user").getValue(String::class.java) ?: "?"
+                    val t = s.child("text").getValue(String::class.java) ?: ""
+                    val c = s.child("color").getValue(String::class.java) ?: "#5865F2"
+                    val tv = TextView(this@MainActivity).apply {
+                        text = "$u: $t"
+                        textSize = 14f
+                        setPadding(8, 6, 8, 6)
+                        setTextColor(try { Color.parseColor(c) } catch (_: Exception) { Color.WHITE })
+                    }
+                    msgContainer.addView(tv)
+                    msgScroll.post { msgScroll.fullScroll(View.FOCUS_DOWN) }
+                }
+                override fun onChildChanged(s: DataSnapshot, p: String?) {}
+                override fun onChildRemoved(s: DataSnapshot) {}
+                override fun onChildMoved(s: DataSnapshot, p: String?) {}
+                override fun onCancelled(e: DatabaseError) {}
+            }
+            chatRef?.limitToLast(40)?.addChildEventListener(chatListener!!)
+            switchTab(2)
+        }
+
+        btnInAppSend.setOnClickListener {
+            val text = etInAppMsg.text.toString().trim()
+            if (text.isNotEmpty()) {
+                val uName = etUserName.text.toString().trim().ifEmpty { "THE PEAK" }
+                FirebaseDatabase.getInstance().getReference("rooms/$activeRoom/messages").push().setValue(
+                    mapOf("user" to uName, "text" to text, "color" to selectedColor, "ts" to ServerValue.TIMESTAMP)
+                )
+                etInAppMsg.setText("")
+            }
+        }
+
+        // --- إعداد الأصدقاء والجروبات ---
+        val friendsContainer = findViewById<LinearLayout>(R.id.friendsListContainer)
+        val groupsContainer = findViewById<LinearLayout>(R.id.groupsListContainer)
+        val etAddFriend = findViewById<EditText>(R.id.etAddFriend)
+        val etNewGroup = findViewById<EditText>(R.id.etNewGroup)
+
+        fun refreshLists() {
+            friendsContainer.removeAllViews()
+            val myHandle = etHandle.text.toString().trim().lowercase().ifEmpty { "thepeak" }
+            val friends = prefs.getStringSet("FRIENDS_LIST", emptySet()) ?: emptySet()
+            friends.forEach { f ->
+                val btn = Button(this).apply {
+                    text = "👤 @$f"
+                    setTextColor(Color.WHITE)
+                    setBackgroundColor(Color.parseColor("#2B2D31"))
+                    setOnClickListener {
+                        val dmRoom = listOf(myHandle, f).sorted().joinToString("_")
+                        openRoom("dm_$dmRoom")
+                    }
+                }
+                friendsContainer.addView(btn)
+            }
+            groupsContainer.removeAllViews()
+            val groups = prefs.getStringSet("GROUPS_LIST", setOf("goats")) ?: setOf("goats")
+            groups.forEach { g ->
+                val btn = Button(this).apply {
+                    text = "# $g"
+                    setTextColor(Color.parseColor("#57F287"))
+                    setBackgroundColor(Color.parseColor("#2B2D31"))
+                    setOnClickListener { openRoom(g) }
+                }
+                groupsContainer.addView(btn)
+            }
+        }
+
+        findViewById<Button>(R.id.btnAddFriend).setOnClickListener {
+            val f = etAddFriend.text.toString().trim().lowercase()
+            if (f.isNotEmpty()) {
+                val set = prefs.getStringSet("FRIENDS_LIST", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
+                set.add(f)
+                prefs.edit().putStringSet("FRIENDS_LIST", set).apply()
+                etAddFriend.setText("")
+                refreshLists()
+                Toast.makeText(this, "تمت إضافة @$f", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        findViewById<Button>(R.id.btnJoinGroup).setOnClickListener {
+            val g = etNewGroup.text.toString().trim().lowercase()
+            if (g.isNotEmpty()) {
+                val set = prefs.getStringSet("GROUPS_LIST", mutableSetOf("goats"))?.toMutableSet() ?: mutableSetOf("goats")
+                set.add(g)
+                prefs.edit().putStringSet("GROUPS_LIST", set).apply()
+                etNewGroup.setText("")
+                refreshLists()
+                openRoom(g)
+            }
+        }
+
+        refreshLists()
+        openRoom(activeRoom)
+        switchTab(0)
     }
 }
