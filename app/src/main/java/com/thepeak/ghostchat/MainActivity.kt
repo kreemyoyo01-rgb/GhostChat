@@ -2,17 +2,21 @@ package com.thepeak.ghostchat
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Base64
 import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.database.*
+import java.io.ByteArrayOutputStream
 
 class MainActivity : AppCompatActivity() {
 
@@ -24,11 +28,46 @@ class MainActivity : AppCompatActivity() {
     private var chatListener: ChildEventListener? = null
     private var chatRef: DatabaseReference? = null
 
+    // تحويل الصورة/الـ GIF إلى نص Base64 خفيف ليُحفظ في Firebase ويظهر لجميع الأصدقاء
+    private fun uriToBase64(uri: Uri, maxSizePx: Int): String? {
+        return try {
+            val mime = contentResolver.getType(uri) ?: ""
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+            // إذا كان الملف GIF وحجمه خفيف أقل من 350KB نرفعه كما هو للحفاظ على الحركة
+            if (mime.contains("gif") && bytes.size <= 350_000) {
+                return "data:image/gif;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            }
+            // ضغط الصور الثابتة لتكون خفيفة وسريعة جداً في الألعاب
+            val original = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+            val ratio = minOf(maxSizePx.toFloat() / original.width, maxSizePx.toFloat() / original.height, 1f)
+            val w = (original.width * ratio).toInt().coerceAtLeast(1)
+            val h = (original.height * ratio).toInt().coerceAtLeast(1)
+            val scaled = Bitmap.createScaledBitmap(original, w, h, true)
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.WEBP, 80, out)
+            "data:image/webp;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private val pickAvatarLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
-            getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
-                .edit().putString("USER_AVATAR", uri.toString()).apply()
-            Toast.makeText(this, "تم حفظ صورة/GIF البروفايل!", Toast.LENGTH_SHORT).show()
+            val b64 = uriToBase64(uri, 128)
+            if (b64 == null) {
+                Toast.makeText(this, "فشل قراءة الصورة أو حجمها كبير جداً", Toast.LENGTH_SHORT).show()
+                return@registerForActivityResult
+            }
+            val prefs = getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
+            val handle = prefs.getString("USER_HANDLE", "thepeak") ?: "thepeak"
+            prefs.edit().putString("USER_AVATAR", b64).apply()
+            FirebaseDatabase.getInstance().getReference("users/$handle/avatar").setValue(b64)
+            val msg = when (currentUiLang) {
+                "en" -> "Avatar/GIF uploaded for all friends!"
+                "es" -> "¡Avatar/GIF subido para todos!"
+                else -> "تم رفع صورة/GIF البروفايل لكل الأصدقاء!"
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -40,9 +79,22 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "وصلت للحد الأقصى ($MAX_EMOJIS)!", Toast.LENGTH_SHORT).show()
                 return@registerForActivityResult
             }
-            saved.add(uri.toString())
+            val b64 = uriToBase64(uri, 64)
+            if (b64 == null) {
+                Toast.makeText(this, "فشل ضغط الإيموجي", Toast.LENGTH_SHORT).show()
+                return@registerForActivityResult
+            }
+            saved.add(b64)
             prefs.edit().putStringSet("CUSTOM_EMOJIS", saved).apply()
+            // مزامنة الإيموجي مع الجروب على Firebase ليظهر للجميع تلقائياً
+            FirebaseDatabase.getInstance().getReference("rooms/$activeRoom/emojis").push().setValue(b64)
             applyUiLanguage(currentUiLang, saved.size)
+            val okMsg = when (currentUiLang) {
+                "en" -> "Emoji synced to group!"
+                "es" -> "¡Emoji sincronizado con el grupo!"
+                else -> "تم رفع الإيموجي للجروب ومزامنته للجميع!"
+            }
+            Toast.makeText(this, okMsg, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -73,7 +125,7 @@ class MainActivity : AppCompatActivity() {
                 lblDisplayName.text = "Display Name"; lblRoomId.text = "Current Room / Group"
                 lblColor.text = "Choose Name / Profile Color (Gradient)"
                 lblTargetLang.text = "Overlay Translation Language"
-                btnPickAvatar.text = "Pick Avatar/GIF"; btnPickEmoji.text = "+ Emoji ($emojiCount/$MAX_EMOJIS)"
+                btnPickAvatar.text = "Upload Avatar/GIF"; btnPickEmoji.text = "+ Emoji ($emojiCount/$MAX_EMOJIS)"
                 btnStart.text = "Save & Launch Floating Chat"; tvPreview.text = "Preview: $uName"
                 btnAddFriend.text = "Add"; btnJoinGroup.text = "Join"; btnLaunchOverlay.text = "Float"
             }
@@ -83,7 +135,7 @@ class MainActivity : AppCompatActivity() {
                 lblDisplayName.text = "Nombre visible"; lblRoomId.text = "Sala / Grupo actual"
                 lblColor.text = "Color del nombre / perfil (Gradiente)"
                 lblTargetLang.text = "Idioma de traducción"
-                btnPickAvatar.text = "Elegir Avatar/GIF"; btnPickEmoji.text = "+ Emoji ($emojiCount/$MAX_EMOJIS)"
+                btnPickAvatar.text = "Subir Avatar/GIF"; btnPickEmoji.text = "+ Emoji ($emojiCount/$MAX_EMOJIS)"
                 btnStart.text = "Guardar y abrir chat flotante"; tvPreview.text = "Vista previa: $uName"
                 btnAddFriend.text = "Añadir"; btnJoinGroup.text = "Entrar"; btnLaunchOverlay.text = "Flotar"
             }
@@ -93,7 +145,7 @@ class MainActivity : AppCompatActivity() {
                 lblDisplayName.text = "اسم العرض (Display Name)"; lblRoomId.text = "الغرفة / الجروب الحالي"
                 lblColor.text = "اختر لون الاسم / البروفايل (Gradient)"
                 lblTargetLang.text = "لغة الترجمة في الشات العائم"
-                btnPickAvatar.text = "اختيار صورة/GIF"; btnPickEmoji.text = "+ إضافة إيموجي ($emojiCount/$MAX_EMOJIS)"
+                btnPickAvatar.text = "رفع صورة/GIF"; btnPickEmoji.text = "+ إضافة إيموجي ($emojiCount/$MAX_EMOJIS)"
                 btnStart.text = "حفظ وتشغيل الشات العائم"; tvPreview.text = "معاينة: $uName"
                 btnAddFriend.text = "إضافة"; btnJoinGroup.text = "دخول"; btnLaunchOverlay.text = "فتح عائم"
             }
@@ -157,7 +209,6 @@ class MainActivity : AppCompatActivity() {
         val currentEmojis = prefs.getStringSet("CUSTOM_EMOJIS", emptySet())?.size ?: 0
         spTargetLang.setSelection(langs.indexOf(prefs.getString("TARGET_LANG", "Arabic")).takeIf { it >= 0 } ?: 0)
 
-        // إصلاح وضوح نص المعاينة باللون الأبيض
         fun updatePreview() {
             val name = etUserName.text.toString().ifBlank { "THE PEAK" }
             tvPreview.text = when (currentUiLang) {
@@ -226,6 +277,7 @@ class MainActivity : AppCompatActivity() {
             val handle = etHandle.text.toString().trim().lowercase().ifEmpty { "thepeak" }
             val uName = etUserName.text.toString().trim().ifEmpty { "THE PEAK" }
             activeRoom = etRoomId.text.toString().trim().ifEmpty { "goats" }
+            val avatarB64 = prefs.getString("USER_AVATAR", "") ?: ""
             prefs.edit()
                 .putString("USER_HANDLE", handle)
                 .putString("USER_NAME", uName)
@@ -235,7 +287,7 @@ class MainActivity : AppCompatActivity() {
                 .putString("TARGET_LANG", langs[spTargetLang.selectedItemPosition])
                 .apply()
             FirebaseDatabase.getInstance().getReference("users/$handle").setValue(
-                mapOf("name" to uName, "color" to selectedColor, "color2" to selectedColor2)
+                mapOf("name" to uName, "color" to selectedColor, "color2" to selectedColor2, "avatar" to avatarB64)
             )
             launchOverlay(activeRoom)
         }
