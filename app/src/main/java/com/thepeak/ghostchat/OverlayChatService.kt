@@ -316,7 +316,7 @@ class OverlayChatService : Service() {
                 val u = snapshot.child("user").getValue(String::class.java) ?: "?"
                 val t = snapshot.child("text").getValue(String::class.java) ?: ""
                 val tv = TextView(this@OverlayChatService).apply {
-                    text = "$u: $t"
+                    text = "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
                     setTextColor(if (u == "🤖 AI") Color.parseColor("#57F287") else Color.parseColor("#F2F3F5"))
                     textSize = 12f
                     setPadding(0, 3, 0, 300)
@@ -328,7 +328,7 @@ class OverlayChatService : Service() {
                 if (translateEnabled && t.length >= 3 && u != userName && u != "🤖 AI" && extractAiPrompt(t) == null) {
                     translateWithQwenOnline(t) { translated ->
                         if (translated != null) {
-                            tv.text = "$u: $t\n↳ $translated"
+                            tv.text = "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069\n\u2068↳ $translated\u2069"
                             scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
                         }
                     }
