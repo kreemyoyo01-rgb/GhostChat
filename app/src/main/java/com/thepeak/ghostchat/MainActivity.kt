@@ -158,8 +158,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        checkAppAccessControl()
-        checkForAppUpdate()
+        // access control disabled in lite
+        // update checker disabled in lite
         setContentView(R.layout.activity_main)
 
         val prefs = getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
@@ -414,7 +414,7 @@ class MainActivity : AppCompatActivity() {
 
     private val currentAppVersion = 3.0
 
-    private fun checkForAppUpdate() {
+    private fun // update checker disabled in lite {
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
         val fbBase = (prefs.getString("firebase_url", "") ?: "").trimEnd('/')
         if (fbBase.isEmpty()) return
@@ -448,7 +448,7 @@ class MainActivity : AppCompatActivity() {
     }
 
 
-    private fun checkAppAccessControl() {
+    private fun // access control disabled in lite {
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
         val fbBase = (prefs.getString("firebase_url", "") ?: "").trimEnd('/')
         val currentUser = (prefs.getString("username", "") ?: "").trim().lowercase()
