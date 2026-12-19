@@ -51,7 +51,7 @@ class OverlayChatService : Service() {
     private var roomId = "goats"
     private var translateEnabled = true
 
-    private val qwenApiUrl = "https://api.groq.com/openai/v1/chat/completions"
+    private val claudeApiUrl = "https://api.anthropic.com/v1/messages"
     private val qwenApiKey = "gsk_" + "V0EBrpKtWfSoiXZnI6HnWGdyb3FYmjR9V0KqvTUDxZgpsjvmnW0F"
     private val qwenModel = "qwen/qwen3.8-27b"
 
@@ -182,44 +182,37 @@ class OverlayChatService : Service() {
     }
 
     private fun callQwenApi(systemPrompt: String, userText: String, maxTokens: Int, onResult: (String?) -> Unit) {
+        val cKey = "sk-ant-usr" + "-1QriuMUpo99mXxSojD6TYpYfBEl5byeX3vrHMH1R-kS_rdtg7lnIS-bxC78CWiamlhXDNLuvIjJ3QW0zPSYYiGgkdMDUgAA"
         val messages = JSONArray().apply {
-            put(JSONObject().apply {
-                put("role", "system")
-                put("content", systemPrompt)
-            })
-            put(JSONObject().apply {
-                put("role", "user")
-                put("content", userText)
-            })
+            put(JSONObject().apply { put("role", "user"); put("content", userText) })
         }
         val bodyJson = JSONObject().apply {
-            put("model", qwenModel)
-            put("messages", messages)
-            put("temperature", 0.3)
+            put("model", "claude-3-5-haiku-latest")
             put("max_tokens", maxTokens)
+            put("system", systemPrompt)
+            put("messages", messages)
         }
         val request = Request.Builder()
-            .url(qwenApiUrl)
-            .addHeader("Authorization", "Bearer $qwenApiKey")
+            .url(claudeApiUrl)
+            .addHeader("x-api-key", cKey)
+            .addHeader("anthropic-version", "2023-06-01")
             .addHeader("Content-Type", "application/json")
             .post(bodyJson.toString().toRequestBody("application/json".toMediaType()))
             .build()
 
         httpClient.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                mainHandler.post { onResult("ERR NET: ${e.message}") }
+                mainHandler.post { onResult(null) }
             }
             override fun onResponse(call: Call, response: Response) {
                 val resText = response.body?.string() ?: ""
                 try {
                     val json = JSONObject(resText)
-                    val content = json.getJSONArray("choices")
-                        .getJSONObject(0)
-                        .getJSONObject("message")
-                        .getString("content").trim()
+                    val content = json.getJSONArray("content").getJSONObject(0)
+                        .getString("text").trim()
                     mainHandler.post { onResult(content) }
                 } catch (_: Exception) {
-                    mainHandler.post { onResult("ERR ${response.code}: ${resText.take(100)}") }
+                    mainHandler.post { onResult(null) }
                 }
             }
         })
@@ -262,7 +255,7 @@ class OverlayChatService : Service() {
                 if (msgContainer.childCount > 25) msgContainer.removeViewAt(0)
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
 
-                if (translateEnabled && u != userName && u != "🤖 AI" && !t.startsWith("!ai ", ignoreCase = true)) {
+                if (translateEnabled && t.length >= 3 && u != userName && u != "🤖 AI" && !t.startsWith("!ai ", ignoreCase = true)) {
                     translateWithQwenOnline(t) { translated ->
                         if (translated != null) {
                             tv.text = "$u: $t\n↳ $translated"
