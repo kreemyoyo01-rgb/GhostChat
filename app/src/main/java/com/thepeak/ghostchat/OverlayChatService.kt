@@ -232,9 +232,22 @@ class OverlayChatService : Service() {
                         mainHandler.post { onResult("ERR_${response.code}: $errMsg") }
                         return
                     }
-                    val content = json.getJSONArray("content").getJSONObject(0)
-                        .getString("text").trim()
-                    mainHandler.post { onResult(content) }
+                    val contentArr = json.optJSONArray("content")
+                    var finalText: String? = null
+                    if (contentArr != null) {
+                        for (i in 0 until contentArr.length()) {
+                            val item = contentArr.optJSONObject(i)
+                            if (item != null && item.optString("type") == "text") {
+                                finalText = item.optString("text").trim()
+                                if (!finalText.isNullOrEmpty()) break
+                            }
+                        }
+                    }
+                    if (!finalText.isNullOrEmpty()) {
+                        mainHandler.post { onResult(finalText) }
+                    } else {
+                        mainHandler.post { onResult("ERR_EMPTY: ${resText.take(80)}") }
+                    }
                 } catch (e: Exception) {
                     mainHandler.post { onResult("ERR_PARSE: ${resText.take(80)}") }
                 }
