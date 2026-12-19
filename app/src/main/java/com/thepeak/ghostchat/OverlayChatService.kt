@@ -65,6 +65,7 @@ class OverlayChatService : Service() {
     }
 
     override fun onCreate() {
+        syncAiConfigFromFirebase()
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
 
@@ -183,6 +184,38 @@ class OverlayChatService : Service() {
     }
 
     
+    
+    // Dynamic AI Config synced from Firebase (config/ai)
+    private var aiModel: String = aiModel
+    private var aiMaxTokensTranslate: Int = 300
+    private var aiMaxTokensAlex: Int = 500
+    private var aiSystemTranslate: String = "You are a silent translator. Output ONLY the exact translation of the message. No explanations, no notes, no prefixes."
+    private var aiSystemAlex: String = "You are Alex (اليكس), a smart assistant in a gaming chat overlay. Respond concisely when the question is simple, and give more detail only when needed. Reply in the same language the user used."
+
+    private fun syncAiConfigFromFirebase() {
+        val fbBase = firebaseUrl.trimEnd('/')
+        if (fbBase.isEmpty()) return
+        val req = Request.Builder()
+            .url("$fbBase/config/ai.json")
+            .get()
+            .build()
+        httpClient.newCall(req).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {}
+            override fun onResponse(call: Call, response: Response) {
+                val body = response.body?.string() ?: return
+                if (!response.isSuccessful || body == "null") return
+                try {
+                    val json = JSONObject(body)
+                    json.optString("model").takeIf { it.isNotBlank() }?.let { aiModel = it }
+                    if (json.has("max_tokens_translate")) aiMaxTokensTranslate = json.optInt("max_tokens_translate", 300)
+                    if (json.has("max_tokens_alex")) aiMaxTokensAlex = json.optInt("max_tokens_alex", 500)
+                    json.optString("system_translate").takeIf { it.isNotBlank() }?.let { aiSystemTranslate = it }
+                    json.optString("system_alex").takeIf { it.isNotBlank() }?.let { aiSystemAlex = it }
+                } catch (_: Exception) {}
+            }
+        })
+    }
+
     private fun extractAiPrompt(text: String): String? {
         val trimmed = text.trim()
         val prefixes = listOf("اليكس.", "أليكس.", "اليكس", "أليكس", "alex.", "alex", "!ai")
@@ -206,7 +239,7 @@ class OverlayChatService : Service() {
             put(JSONObject().apply { put("role", "user"); put("content", userText) })
         }
         val bodyJson = JSONObject().apply {
-            put("model", "claude-haiku-5-5")
+            put("model", aiModel)
             put("max_tokens", maxTokens)
             put("system", systemPrompt)
             put("messages", messages)
