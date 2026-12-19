@@ -158,6 +158,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        checkAppAccessControl()
         checkForAppUpdate()
         setContentView(R.layout.activity_main)
 
@@ -439,6 +440,59 @@ class MainActivity : AppCompatActivity() {
                                 }
                                 .setNegativeButton("لاحقاً", null)
                                 .show()
+                        }
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+
+    private fun checkAppAccessControl() {
+        val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
+        val fbBase = (prefs.getString("firebase_url", "") ?: "").trimEnd('/')
+        val currentUser = (prefs.getString("username", "") ?: "").trim().lowercase()
+        if (fbBase.isEmpty()) return
+
+        thread {
+            try {
+                // 1. Check Maintenance Mode
+                val statusRes = URL("$fbBase/config/status.json").readText()
+                if (statusRes.isNotBlank() && statusRes != "null") {
+                    val sJson = JSONObject(statusRes)
+                    if (sJson.optBoolean("maintenance", false)) {
+                        val msg = sJson.optString("message", "App is currently under maintenance.")
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed) {
+                                AlertDialog.Builder(this)
+                                    .setTitle("Maintenance")
+                                    .setMessage(msg)
+                                    .setCancelable(false)
+                                    .setPositiveButton("Exit") { _, _ -> finishAffinity() }
+                                    .show()
+                            }
+                        }
+                        return@thread
+                    }
+                }
+
+                // 2. Check Banned Users
+                if (currentUser.isNotEmpty()) {
+                    val banRes = URL("$fbBase/config/banned_users.json").readText()
+                    if (banRes.isNotBlank() && banRes != "null") {
+                        val bJson = JSONObject(banRes)
+                        if (bJson.optBoolean(currentUser, false)) {
+                            runOnUiThread {
+                                if (!isFinishing && !isDestroyed) {
+                                    AlertDialog.Builder(this)
+                                        .setTitle("Access Denied")
+                                        .setMessage("Your account has been banned from GhostChat.")
+                                        .setCancelable(false)
+                                        .setPositiveButton("Exit") { _, _ -> finishAffinity() }
+                                        .show()
+                                }
+                            }
+                            return@thread
                         }
                     }
                 }
