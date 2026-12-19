@@ -110,7 +110,7 @@ class OverlayChatService : Service() {
             val tv = TextView(this).apply {
                 text = em
                 textSize = 18f
-                setPadding(10, 2, 10, 2)
+                setPadding(10, 2, 10, 300)
                 setOnClickListener {
                     etMsg.append(em)
                     enableKeyboardFocus(etMsg)
@@ -177,7 +177,7 @@ class OverlayChatService : Service() {
 
     private fun disableKeyboardFocus() {
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.hideSoftInputFromWindow(overlayView.windowToken, 0)
+        imm.hideSoftInputFromWindow(overlayView.windowToken, 300)
         params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
         windowManager.updateViewLayout(overlayView, params)
     }
@@ -246,7 +246,7 @@ class OverlayChatService : Service() {
                     if (!finalText.isNullOrEmpty()) {
                         mainHandler.post { onResult(finalText) }
                     } else {
-                        mainHandler.post { onResult("ERR_EMPTY: ${resText.take(80)}") }
+                        mainHandler.post { onResult(null) }
                     }
                 } catch (e: Exception) {
                     mainHandler.post { onResult("ERR_PARSE: ${resText.take(80)}") }
@@ -257,7 +257,7 @@ class OverlayChatService : Service() {
 
     private fun translateWithQwenOnline(text: String, onResult: (String?) -> Unit) {
         val sys = "You are a concise gaming chat translator. Translate the user message to natural Arabic (keeping gaming slang like GG/BRB clear). If the message is already Arabic, reply with SAME."
-        callQwenApi(sys, text, 100) { content ->
+        callQwenApi(sys, text, 300) { content ->
             if (content == null || content.equals("SAME", ignoreCase = true)) onResult(null)
             else onResult(content)
         }
@@ -265,7 +265,7 @@ class OverlayChatService : Service() {
 
     private fun askAiAssistant(question: String) {
         val sys = "أنت مساعد ألعاب ذكي جوه شات عائم. جاوب على سؤال اللاعب باختصار شديد وبالعربي (سطر أو سطرين بالكثير) عشان يقدر يقرأه بسرعة وهو بيلعب."
-        callQwenApi(sys, question, 140) { answer ->
+        callQwenApi(sys, question, 300) { answer ->
             if (!answer.isNullOrBlank()) {
                 val aiMsg = mapOf("user" to "🤖 AI", "text" to answer, "ts" to ServerValue.TIMESTAMP)
                 dbRef.push().setValue(aiMsg)
@@ -286,7 +286,7 @@ class OverlayChatService : Service() {
                     text = "$u: $t"
                     setTextColor(if (u == "🤖 AI") Color.parseColor("#57F287") else Color.parseColor("#F2F3F5"))
                     textSize = 12f
-                    setPadding(0, 3, 0, 3)
+                    setPadding(0, 3, 0, 300)
                 }
                 msgContainer.addView(tv)
                 if (msgContainer.childCount > 25) msgContainer.removeViewAt(0)
