@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.*
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -18,12 +19,18 @@ class MainActivity : AppCompatActivity() {
     private var selectedColor = "#5865F2"
     private var selectedColor2 = "#9B59B6"
     private val MAX_EMOJIS = 30
+    private var currentUiLang = "ar"
 
     private val pickAvatarLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
                 .edit().putString("USER_AVATAR", uri.toString()).apply()
-            Toast.makeText(this, "تم حفظ صورة/GIF البروفايل!", Toast.LENGTH_SHORT).show()
+            val msg = when (currentUiLang) {
+                "en" -> "Avatar/GIF saved!"
+                "es" -> "¡Avatar/GIF guardado!"
+                else -> "تم حفظ صورة/GIF البروفايل!"
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -32,13 +39,78 @@ class MainActivity : AppCompatActivity() {
             val prefs = getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
             val saved = prefs.getStringSet("CUSTOM_EMOJIS", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
             if (saved.size >= MAX_EMOJIS) {
-                Toast.makeText(this, "وصلت للحد الأقصى ($MAX_EMOJIS إيموجي)!", Toast.LENGTH_SHORT).show()
+                val fullMsg = when (currentUiLang) {
+                    "en" -> "Max limit reached ($MAX_EMOJIS emojis)!"
+                    "es" -> "¡Límite máximo alcanzado ($MAX_EMOJIS emojis)!"
+                    else -> "وصلت للحد الأقصى ($MAX_EMOJIS إيموجي)!"
+                }
+                Toast.makeText(this, fullMsg, Toast.LENGTH_SHORT).show()
                 return@registerForActivityResult
             }
             saved.add(uri.toString())
             prefs.edit().putStringSet("CUSTOM_EMOJIS", saved).apply()
-            findViewById<Button>(R.id.btnPickEmoji).text = "+ إضافة إيموجي (${saved.size}/$MAX_EMOJIS)"
-            Toast.makeText(this, "تمت إضافة الإيموجي المخصص للشات العائم!", Toast.LENGTH_SHORT).show()
+            applyUiLanguage(currentUiLang, saved.size)
+            val okMsg = when (currentUiLang) {
+                "en" -> "Custom emoji added to overlay!"
+                "es" -> "¡Emoji añadido al chat flotante!"
+                else -> "تمت إضافة الإيموجي المخصص للشات العائم!"
+            }
+            Toast.makeText(this, okMsg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun applyUiLanguage(lang: String, emojiCount: Int) {
+        currentUiLang = lang
+        val lblAppLang = findViewById<TextView>(R.id.lblAppLang)
+        val lblHandle = findViewById<TextView>(R.id.lblHandle)
+        val lblDisplayName = findViewById<TextView>(R.id.lblDisplayName)
+        val lblRoomId = findViewById<TextView>(R.id.lblRoomId)
+        val lblColor = findViewById<TextView>(R.id.lblColor)
+        val lblTargetLang = findViewById<TextView>(R.id.lblTargetLang)
+        val btnPickAvatar = findViewById<Button>(R.id.btnPickAvatar)
+        val btnPickEmoji = findViewById<Button>(R.id.btnPickEmoji)
+        val btnStart = findViewById<Button>(R.id.btnStart)
+        val etUserName = findViewById<EditText>(R.id.etUserName)
+        val tvPreview = findViewById<TextView>(R.id.tvPreviewName)
+        val uName = etUserName.text.toString().ifBlank { "THE PEAK" }
+
+        when (lang) {
+            "en" -> {
+                lblAppLang.text = "App Language"
+                lblHandle.text = "Fixed Username (@username)"
+                lblDisplayName.text = "Display Name"
+                lblRoomId.text = "Room / Group ID"
+                lblColor.text = "Choose Name / Profile Color (Gradient)"
+                lblTargetLang.text = "Overlay Chat Translation Language"
+                btnPickAvatar.text = "Pick Avatar/GIF"
+                btnPickEmoji.text = "+ Add Emoji ($emojiCount/$MAX_EMOJIS)"
+                btnStart.text = "Save & Launch Floating Chat"
+                tvPreview.text = "Preview: $uName"
+            }
+            "es" -> {
+                lblAppLang.text = "Idioma de la app"
+                lblHandle.text = "Usuario fijo (@username)"
+                lblDisplayName.text = "Nombre visible"
+                lblRoomId.text = "Sala / Grupo (Room ID)"
+                lblColor.text = "Color del nombre / perfil (Gradiente)"
+                lblTargetLang.text = "Idioma de traducción del chat"
+                btnPickAvatar.text = "Elegir Avatar/GIF"
+                btnPickEmoji.text = "+ Añadir Emoji ($emojiCount/$MAX_EMOJIS)"
+                btnStart.text = "Guardar y abrir chat flotante"
+                tvPreview.text = "Vista previa: $uName"
+            }
+            else -> {
+                lblAppLang.text = "لغة التطبيق / App Language"
+                lblHandle.text = "اليوزر الثابت (@username)"
+                lblDisplayName.text = "اسم العرض (Display Name)"
+                lblRoomId.text = "الغرفة / الجروب (Room ID)"
+                lblColor.text = "اختر لون الاسم / البروفايل (Gradient)"
+                lblTargetLang.text = "لغة الترجمة في الشات العائم"
+                btnPickAvatar.text = "اختيار صورة/GIF"
+                btnPickEmoji.text = "+ إضافة إيموجي ($emojiCount/$MAX_EMOJIS)"
+                btnStart.text = "حفظ وتشغيل الشات العائم"
+                tvPreview.text = "معاينة: $uName"
+            }
         }
     }
 
@@ -47,6 +119,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         val prefs = getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
+        val spAppLang = findViewById<Spinner>(R.id.spAppLang)
         val etHandle = findViewById<EditText>(R.id.etHandle)
         val etUserName = findViewById<EditText>(R.id.etUserName)
         val etRoomId = findViewById<EditText>(R.id.etRoomId)
@@ -57,6 +130,13 @@ class MainActivity : AppCompatActivity() {
         val spTargetLang = findViewById<Spinner>(R.id.spTargetLang)
         val btnStart = findViewById<Button>(R.id.btnStart)
 
+        val appLangLabels = listOf("العربية (Arabic)", "English", "Español (Spanish)")
+        val appLangCodes = listOf("ar", "en", "es")
+        spAppLang.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, appLangLabels)
+
+        val savedUiLang = prefs.getString("APP_UI_LANG", "ar") ?: "ar"
+        spAppLang.setSelection(appLangCodes.indexOf(savedUiLang).takeIf { it >= 0 } ?: 0)
+
         val langs = listOf("Arabic", "English", "French", "Spanish")
         spTargetLang.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, langs)
 
@@ -66,14 +146,17 @@ class MainActivity : AppCompatActivity() {
         selectedColor = prefs.getString("USER_COLOR", "#5865F2") ?: "#5865F2"
         selectedColor2 = prefs.getString("USER_COLOR_2", "#9B59B6") ?: "#9B59B6"
         val currentEmojis = prefs.getStringSet("CUSTOM_EMOJIS", emptySet())?.size ?: 0
-        btnPickEmoji.text = "+ إضافة إيموجي ($currentEmojis/$MAX_EMOJIS)"
 
         val savedLang = prefs.getString("TARGET_LANG", "Arabic")
         spTargetLang.setSelection(langs.indexOf(savedLang).takeIf { it >= 0 } ?: 0)
 
         fun updatePreview() {
             val name = etUserName.text.toString().ifBlank { "THE PEAK" }
-            tvPreview.text = "معاينة: $name"
+            tvPreview.text = when (currentUiLang) {
+                "en" -> "Preview: $name"
+                "es" -> "Vista previa: $name"
+                else -> "معاينة: $name"
+            }
             tvPreview.setTextColor(Color.parseColor(selectedColor))
             val gd = GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
@@ -81,16 +164,28 @@ class MainActivity : AppCompatActivity() {
             ).apply { cornerRadius = 16f }
             tvPreview.background = gd
         }
+
+        spAppLang.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val code = appLangCodes[position]
+                prefs.edit().putString("APP_UI_LANG", code).apply()
+                val count = prefs.getStringSet("CUSTOM_EMOJIS", emptySet())?.size ?: 0
+                applyUiLanguage(code, count)
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        applyUiLanguage(savedUiLang, currentEmojis)
         updatePreview()
 
         val presets = listOf(
-            Pair("#5865F2", "#9B59B6"), // Discord Indigo-Purple
-            Pair("#E74C3C", "#8E44AD"), // Crimson-Violet
-            Pair("#1ABC9C", "#3498DB"), // Teal-Blue
-            Pair("#F1C40F", "#E67E22"), // Gold-Orange
-            Pair("#FF4757", "#2F3542"), // Red-Dark
-            Pair("#2ECC71", "#16A085"), // Emerald
-            Pair("#FFFFFF", "#B5BAC1")  // Clean Silver
+            Pair("#5865F2", "#9B59B6"),
+            Pair("#E74C3C", "#8E44AD"),
+            Pair("#1ABC9C", "#3498DB"),
+            Pair("#F1C40F", "#E67E22"),
+            Pair("#FF4757", "#2F3542"),
+            Pair("#2ECC71", "#16A085"),
+            Pair("#FFFFFF", "#B5BAC1")
         )
 
         presets.forEach { (c1, c2) ->
@@ -127,7 +222,6 @@ class MainActivity : AppCompatActivity() {
                 .putString("TARGET_LANG", tLang)
                 .apply()
 
-            // تسجيل اليوزر الثابت في Firebase لنظام الأصدقاء
             FirebaseDatabase.getInstance().getReference("users/$handle").setValue(
                 mapOf("name" to uName, "color" to selectedColor, "color2" to selectedColor2)
             )
@@ -135,7 +229,12 @@ class MainActivity : AppCompatActivity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
                 val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
                 startActivity(intent)
-                Toast.makeText(this, "اسمح بالظهور فوق التطبيقات ثم اضغط تاني", Toast.LENGTH_LONG).show()
+                val permMsg = when (currentUiLang) {
+                    "en" -> "Allow overlay permission then press again"
+                    "es" -> "Permite superposición y pulsa de nuevo"
+                    else -> "اسمح بالظهور فوق التطبيقات ثم اضغط تاني"
+                }
+                Toast.makeText(this, permMsg, Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 
