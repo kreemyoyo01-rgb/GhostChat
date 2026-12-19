@@ -202,17 +202,22 @@ class OverlayChatService : Service() {
 
         httpClient.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                mainHandler.post { onResult(null) }
+                mainHandler.post { onResult("ERR_NET: ${e.message}") }
             }
             override fun onResponse(call: Call, response: Response) {
                 val resText = response.body?.string() ?: ""
                 try {
                     val json = JSONObject(resText)
+                    if (!response.isSuccessful) {
+                        val errMsg = json.optJSONObject("error")?.optString("message") ?: resText.take(80)
+                        mainHandler.post { onResult("ERR_${response.code}: $errMsg") }
+                        return
+                    }
                     val content = json.getJSONArray("content").getJSONObject(0)
                         .getString("text").trim()
                     mainHandler.post { onResult(content) }
-                } catch (_: Exception) {
-                    mainHandler.post { onResult(null) }
+                } catch (e: Exception) {
+                    mainHandler.post { onResult("ERR_PARSE: ${resText.take(80)}") }
                 }
             }
         })
