@@ -35,7 +35,7 @@ class OverlayChatService : Service() {
 
     private val qwenApiUrl = "https://api.groq.com/openai/v1/chat/completions"
     private val qwenApiKey = "gsk_" + "V0EBrpKtWfSoiXZnI6HnWGdyb3FYmjR9V0KqvTUDxZgpsjvmnW0F"
-    private val qwenModel = "qwen-2.5-32b"
+    private val qwenModel = "qwen/qwen3.8-27b"
 
     override fun onBind(intent: Intent?): IBinder? = null
 
