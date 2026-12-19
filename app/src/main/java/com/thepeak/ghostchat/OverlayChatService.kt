@@ -186,14 +186,14 @@ class OverlayChatService : Service() {
     
     
     // Dynamic AI Config synced from Firebase (config/ai)
-    private var aiModel: String = aiModel
+    private var aiModel: String = "claude-haiku-5-5"
     private var aiMaxTokensTranslate: Int = 300
     private var aiMaxTokensAlex: Int = 500
     private var aiSystemTranslate: String = "You are a silent translator. Output ONLY the exact translation of the message. No explanations, no notes, no prefixes."
     private var aiSystemAlex: String = "You are Alex (اليكس), a smart assistant in a gaming chat overlay. Respond concisely when the question is simple, and give more detail only when needed. Reply in the same language the user used."
 
     private fun syncAiConfigFromFirebase() {
-        val fbBase = firebaseUrl.trimEnd('/')
+        val fbBase = (getSharedPreferences("ghostchat_prefs", MODE_PRIVATE).getString("firebase_url", "") ?: "").trimEnd('/')
         if (fbBase.isEmpty()) return
         val req = Request.Builder()
             .url("$fbBase/config/ai.json")
