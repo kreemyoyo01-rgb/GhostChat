@@ -1,6 +1,7 @@
 package com.thepeak.ghostchat
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -9,8 +10,15 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.view.*
+import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import com.google.firebase.database.*
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
 
 class OverlayChatService : Service() {
 
@@ -18,10 +26,16 @@ class OverlayChatService : Service() {
     private lateinit var overlayView: View
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var dbRef: DatabaseReference
-    private val hideHandler = Handler(Looper.getMainLooper())
-    private var forceHidden = false
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val httpClient = OkHttpClient()
+
     private var userName = "THE PEAK"
     private var roomId = "goats"
+    private var translateEnabled = true
+
+    private val qwenApiUrl = "https://api.groq.com/openai/v1/chat/completions"
+    private val qwenApiKey = "gsk_" + "V0EBrpKtWfSoiXZnI6HnWGdyb3FYmjR9V0KqvTUDxZgpsjvmnW0F"
+    private val qwenModel = "qwen-2.5-32b"
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -29,7 +43,7 @@ class OverlayChatService : Service() {
         userName = intent?.getStringExtra("USER_NAME") ?: "THE PEAK"
         roomId = intent?.getStringExtra("ROOM_ID") ?: "goats"
         setupFirebase()
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onCreate() {
@@ -45,7 +59,7 @@ class OverlayChatService : Service() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             type,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.BOTTOM or Gravity.START
@@ -57,42 +71,43 @@ class OverlayChatService : Service() {
         overlayView = inflater.inflate(R.layout.layout_overlay_chat, null)
 
         val chatBox = overlayView.findViewById<LinearLayout>(R.id.chatBox)
-        val btnToggle = overlayView.findViewById<Button>(R.id.btnToggle)
+        val emojiBar = overlayView.findViewById<HorizontalScrollView>(R.id.emojiBar)
+        val emojiContainer = overlayView.findViewById<LinearLayout>(R.id.emojiContainer)
+        val btnClose = overlayView.findViewById<Button>(R.id.btnClose)
+        val btnTranslate = overlayView.findViewById<Button>(R.id.btnTranslate)
+        val btnEmoji = overlayView.findViewById<Button>(R.id.btnEmoji)
         val etMsg = overlayView.findViewById<EditText>(R.id.etMsg)
         val btnSend = overlayView.findViewById<Button>(R.id.btnSend)
         val dragBar = overlayView.findViewById<TextView>(R.id.dragBar)
 
-        val autoHideRunnable = Runnable {
-            if (!forceHidden && !etMsg.hasFocus()) {
-                chatBox.animate().alpha(0f).setDuration(300).withEndAction {
-                    chatBox.visibility = View.GONE
-                }.start()
+        btnClose.setOnClickListener { stopSelf() }
+
+        btnTranslate.setOnClickListener {
+            translateEnabled = !translateEnabled
+            btnTranslate.alpha = if (translateEnabled) 1f else 0.4f
+        }
+
+        val emojis = listOf("😂", "🔥", "💀", "😭", "👍", "❤️", "😎", "👀", "⚡", "👑", "🤝", "🎮")
+        emojis.forEach { em ->
+            val tv = TextView(this).apply {
+                text = em
+                textSize = 18f
+                setPadding(10, 2, 10, 2)
+                setOnClickListener {
+                    etMsg.append(em)
+                    enableKeyboardFocus(etMsg)
+                }
             }
+            emojiContainer.addView(tv)
         }
 
-        fun wakeChat() {
-            if (forceHidden) return
-            hideHandler.removeCallbacks(autoHideRunnable)
-            chatBox.visibility = View.VISIBLE
-            chatBox.alpha = 1f
-            hideHandler.postDelayed(autoHideRunnable, 2500)
+        btnEmoji.setOnClickListener {
+            emojiBar.visibility = if (emojiBar.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
 
-        btnToggle.setOnClickListener {
-            forceHidden = !forceHidden
-            if (forceHidden) {
-                hideHandler.removeCallbacks(autoHideRunnable)
-                chatBox.visibility = View.GONE
-                btnToggle.text = "💬"
-            } else {
-                btnToggle.text = "👁"
-                wakeChat()
-            }
-        }
-
+        etMsg.setOnClickListener { enableKeyboardFocus(etMsg) }
         etMsg.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) wakeChat()
-            else hideHandler.postDelayed(autoHideRunnable, 2500)
+            if (!hasFocus) disableKeyboardFocus()
         }
 
         btnSend.setOnClickListener {
@@ -101,12 +116,15 @@ class OverlayChatService : Service() {
                 val msg = mapOf("user" to userName, "text" to text, "ts" to ServerValue.TIMESTAMP)
                 dbRef.push().setValue(msg)
                 etMsg.setText("")
+
+                if (text.startsWith("!ai ", ignoreCase = true)) {
+                    val question = text.substring(4).trim()
+                    if (question.isNotEmpty()) askAiAssistant(question)
+                }
             }
-            if (forceHidden) {
-                forceHidden = false
-                btnToggle.text = "👁"
-            }
-            wakeChat()
+            disableKeyboardFocus()
+            emojiBar.visibility = View.GONE
+            chatBox.visibility = View.VISIBLE
         }
 
         var initialX = 0; var initialY = 0; var touchX = 0f; var touchY = 0f
@@ -128,31 +146,111 @@ class OverlayChatService : Service() {
         }
 
         windowManager.addView(overlayView, params)
-        wakeChat()
+    }
+
+    private fun enableKeyboardFocus(editText: EditText) {
+        params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+        windowManager.updateViewLayout(overlayView, params)
+        editText.requestFocus()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.showSoftInput(editText, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun disableKeyboardFocus() {
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(overlayView.windowToken, 0)
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        windowManager.updateViewLayout(overlayView, params)
+    }
+
+    private fun callQwenApi(systemPrompt: String, userText: String, maxTokens: Int, onResult: (String?) -> Unit) {
+        val messages = JSONArray().apply {
+            put(JSONObject().apply {
+                put("role", "system")
+                put("content", systemPrompt)
+            })
+            put(JSONObject().apply {
+                put("role", "user")
+                put("content", userText)
+            })
+        }
+        val bodyJson = JSONObject().apply {
+            put("model", qwenModel)
+            put("messages", messages)
+            put("temperature", 0.3)
+            put("max_tokens", maxTokens)
+        }
+        val request = Request.Builder()
+            .url(qwenApiUrl)
+            .addHeader("Authorization", "Bearer $qwenApiKey")
+            .addHeader("Content-Type", "application/json")
+            .post(bodyJson.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+
+        httpClient.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                mainHandler.post { onResult(null) }
+            }
+            override fun onResponse(call: Call, response: Response) {
+                val resText = response.body?.string() ?: ""
+                try {
+                    val json = JSONObject(resText)
+                    val content = json.getJSONArray("choices")
+                        .getJSONObject(0)
+                        .getJSONObject("message")
+                        .getString("content").trim()
+                    mainHandler.post { onResult(content) }
+                } catch (_: Exception) {
+                    mainHandler.post { onResult(null) }
+                }
+            }
+        })
+    }
+
+    private fun translateWithQwenOnline(text: String, onResult: (String?) -> Unit) {
+        val sys = "You are a concise gaming chat translator. Translate the user message to natural Arabic (keeping gaming slang like GG/BRB clear). If the message is already Arabic, reply with SAME."
+        callQwenApi(sys, text, 100) { content ->
+            if (content == null || content.equals("SAME", ignoreCase = true)) onResult(null)
+            else onResult(content)
+        }
+    }
+
+    private fun askAiAssistant(question: String) {
+        val sys = "أنت مساعد ألعاب ذكي جوه شات عائم. جاوب على سؤال اللاعب باختصار شديد وبالعربي (سطر أو سطرين بالكثير) عشان يقدر يقرأه بسرعة وهو بيلعب."
+        callQwenApi(sys, question, 140) { answer ->
+            if (!answer.isNullOrBlank()) {
+                val aiMsg = mapOf("user" to "🤖 AI", "text" to answer, "ts" to ServerValue.TIMESTAMP)
+                dbRef.push().setValue(aiMsg)
+            }
+        }
     }
 
     private fun setupFirebase() {
         dbRef = FirebaseDatabase.getInstance().getReference("rooms/$roomId/messages")
         val msgContainer = overlayView.findViewById<LinearLayout>(R.id.msgContainer)
         val scroll = overlayView.findViewById<ScrollView>(R.id.msgScroll)
-        val chatBox = overlayView.findViewById<LinearLayout>(R.id.chatBox)
 
-        dbRef.limitToLast(15).addChildEventListener(object : ChildEventListener {
+        dbRef.limitToLast(20).addChildEventListener(object : ChildEventListener {
             override fun onChildAdded(snapshot: DataSnapshot, prev: String?) {
                 val u = snapshot.child("user").getValue(String::class.java) ?: "?"
                 val t = snapshot.child("text").getValue(String::class.java) ?: ""
                 val tv = TextView(this@OverlayChatService).apply {
                     text = "$u: $t"
-                    setTextColor(Color.WHITE)
+                    setTextColor(if (u == "🤖 AI") Color.parseColor("#57F287") else Color.parseColor("#F2F3F5"))
                     textSize = 12f
-                    setShadowLayer(4f, 1f, 1f, Color.BLACK)
+                    setPadding(0, 3, 0, 3)
                 }
                 msgContainer.addView(tv)
-                if (msgContainer.childCount > 20) msgContainer.removeViewAt(0)
+                if (msgContainer.childCount > 25) msgContainer.removeViewAt(0)
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
-                if (!forceHidden) {
-                    chatBox.visibility = View.VISIBLE
-                    chatBox.alpha = 1f
+
+                if (translateEnabled && u != userName && u != "🤖 AI" && !t.startsWith("!ai ", ignoreCase = true)) {
+                    translateWithQwenOnline(t) { translated ->
+                        if (translated != null) {
+                            tv.text = "$u: $t\n↳ $translated"
+                            scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+                        }
+                    }
                 }
             }
             override fun onChildChanged(s: DataSnapshot, p: String?) {}
@@ -164,7 +262,6 @@ class OverlayChatService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        hideHandler.removeCallbacksAndMessages(null)
         if (::overlayView.isInitialized) windowManager.removeView(overlayView)
     }
 }
