@@ -320,7 +320,7 @@ class MainActivity : AppCompatActivity() {
                     val t = s.child("text").getValue(String::class.java) ?: ""
                     val c = s.child("color").getValue(String::class.java) ?: "#5865F2"
                     val tv = TextView(this@MainActivity).apply {
-                        text = "$u: $t"
+                        text = "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
                         textSize = 14f
                         setPadding(8, 6, 8, 6)
                         setTextColor(try { Color.parseColor(c) } catch (_: Exception) { Color.WHITE })
@@ -412,7 +412,7 @@ class MainActivity : AppCompatActivity() {
         switchTab(0)
     }
 
-    private val currentAppVersion = 3.0
+    private val currentAppVersion = 3.1
 
     private fun checkForAppUpdate() {
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
