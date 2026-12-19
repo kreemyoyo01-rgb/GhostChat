@@ -1,169 +1,398 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#1E1F22"
-    android:padding="16dp">
+    android:orientation="vertical"
+    android:background="#1E1F22">
 
-    <LinearLayout
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:text="GhostChat v3.0"
+        android:textColor="#5865F2"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="GhostChat v3.0"
-            android:textColor="#5865F2"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginBottom="10dp" />
-
-        <TextView
-            android:id="@+id/lblAppLang"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="لغة التطبيق / App Language"
-            android:textColor="#B5BAC1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spAppLang"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:background="#2B2D31"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="14dp" />
-
-        <TextView
-            android:id="@+id/lblHandle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="اليوزر الثابت (@username)"
-            android:textColor="#B5BAC1"
-            android:textSize="12sp" />
-        <EditText
-            android:id="@+id/etHandle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="thepeak"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#80848E"
-            android:backgroundTint="#5865F2"
-            android:layout_marginBottom="10dp" />
-
-        <TextView
-            android:id="@+id/lblDisplayName"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="اسم العرض (Display Name)"
-            android:textColor="#B5BAC1"
-            android:textSize="12sp" />
-        <EditText
-            android:id="@+id/etUserName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="THE PEAK"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#80848E"
-            android:backgroundTint="#5865F2"
-            android:layout_marginBottom="10dp" />
-
-        <TextView
-            android:id="@+id/lblRoomId"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="الغرفة / الجروب (Room ID)"
-            android:textColor="#B5BAC1"
-            android:textSize="12sp" />
-        <EditText
-            android:id="@+id/etRoomId"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="goats"
-            android:textColor="#FFFFFF"
-            android:textColorHint="#80848E"
-            android:backgroundTint="#5865F2"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/lblColor"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="اختر لون الاسم / البروفايل (Gradient)"
-            android:textColor="#B5BAC1"
+    <!-- شريط التبويبات -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:orientation="horizontal"
+        android:background="#2B2D31"
+        android:padding="4dp">
+        <Button
+            android:id="@+id/tabProfile"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="البروفايل"
             android:textSize="12sp"
-            android:layout_marginBottom="6dp" />
-        <HorizontalScrollView
+            android:textColor="#FFFFFF"
+            android:backgroundTint="#5865F2"
+            android:padding="0dp" />
+        <Button
+            android:id="@+id/tabFriends"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="الأصدقاء"
+            android:textSize="12sp"
+            android:textColor="#B5BAC1"
+            android:backgroundTint="#2B2D31"
+            android:padding="0dp" />
+        <Button
+            android:id="@+id/tabChat"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="الشات"
+            android:textSize="12sp"
+            android:textColor="#B5BAC1"
+            android:backgroundTint="#2B2D31"
+            android:padding="0dp" />
+    </LinearLayout>
+
+    <!-- 1. قسم البروفايل -->
+    <ScrollView
+        android:id="@+id/sectionProfile"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="16dp">
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp">
-            <LinearLayout
-                android:id="@+id/colorPaletteLayout"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/lblAppLang"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
+                android:text="لغة التطبيق / App Language"
+                android:textColor="#B5BAC1"
+                android:textSize="12sp" />
+            <Spinner
+                android:id="@+id/spAppLang"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="#2B2D31"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp" />
 
-        <TextView
-            android:id="@+id/tvPreviewName"
+            <TextView
+                android:id="@+id/lblHandle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="اليوزر الثابت (@username)"
+                android:textColor="#B5BAC1"
+                android:textSize="12sp" />
+            <EditText
+                android:id="@+id/etHandle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="thepeak"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#80848E"
+                android:backgroundTint="#5865F2"
+                android:layout_marginBottom="10dp" />
+
+            <TextView
+                android:id="@+id/lblDisplayName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="اسم العرض (Display Name)"
+                android:textColor="#B5BAC1"
+                android:textSize="12sp" />
+            <EditText
+                android:id="@+id/etUserName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="THE PEAK"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#80848E"
+                android:backgroundTint="#5865F2"
+                android:layout_marginBottom="10dp" />
+
+            <TextView
+                android:id="@+id/lblRoomId"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="الغرفة / الجروب الحالي"
+                android:textColor="#B5BAC1"
+                android:textSize="12sp" />
+            <EditText
+                android:id="@+id/etRoomId"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="goats"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#80848E"
+                android:backgroundTint="#5865F2"
+                android:layout_marginBottom="12dp" />
+
+            <TextView
+                android:id="@+id/lblColor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="اختر لون الاسم / البروفايل (Gradient)"
+                android:textColor="#B5BAC1"
+                android:textSize="12sp"
+                android:layout_marginBottom="6dp" />
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp">
+                <LinearLayout
+                    android:id="@+id/colorPaletteLayout"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/tvPreviewName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="معاينة: THE PEAK"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:padding="12dp"
+                android:background="#2B2D31"
+                android:gravity="center"
+                android:layout_marginBottom="14dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="10dp">
+                <Button
+                    android:id="@+id/btnPickAvatar"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="اختيار صورة/GIF"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#383A40"
+                    android:layout_marginEnd="6dp" />
+                <Button
+                    android:id="@+id/btnPickEmoji"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="+ إضافة إيموجي (0/30)"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#383A40"
+                    android:layout_marginStart="6dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/lblTargetLang"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="لغة الترجمة في الشات العائم"
+                android:textColor="#B5BAC1"
+                android:textSize="12sp" />
+            <Spinner
+                android:id="@+id/spTargetLang"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="#2B2D31"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="16dp" />
+
+            <Button
+                android:id="@+id/btnStart"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="حفظ وتشغيل الشات العائم"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#5865F2" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 2. قسم الأصدقاء والجروبات -->
+    <ScrollView
+        android:id="@+id/sectionFriends"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="16dp"
+        android:visibility="gone">
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="معاينة: THE PEAK"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:padding="10dp"
-            android:background="#2B2D31"
-            android:gravity="center"
-            android:layout_marginBottom="14dp" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/lblAddFriend"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="إضافة صديق عن طريق اليوزر (@username)"
+                android:textColor="#B5BAC1"
+                android:textSize="12sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="14dp">
+                <EditText
+                    android:id="@+id/etAddFriend"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="aixel"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#80848E"
+                    android:backgroundTint="#5865F2" />
+                <Button
+                    android:id="@+id/btnAddFriend"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="إضافة"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#5865F2"
+                    android:layout_marginStart="8dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/lblFriendsList"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="قائمة الأصدقاء (اضغط لفتح الشات):"
+                android:textColor="#57F287"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="6dp" />
+            <LinearLayout
+                android:id="@+id/friendsListContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="18dp" />
+
+            <TextView
+                android:id="@+id/lblCreateGroup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="إنشاء / الانضمام لجروب"
+                android:textColor="#B5BAC1"
+                android:textSize="12sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp">
+                <EditText
+                    android:id="@+id/etNewGroup"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="اسم الجروب (مثل: squad)"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#80848E"
+                    android:backgroundTint="#5865F2" />
+                <Button
+                    android:id="@+id/btnJoinGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="دخول"
+                    android:textColor="#FFFFFF"
+                    android:backgroundTint="#3BA55C"
+                    android:layout_marginStart="8dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/groupsListContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 3. قسم الشات الداخلي المنفصل -->
+    <LinearLayout
+        android:id="@+id/sectionChat"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginBottom="10dp">
-            <Button
-                android:id="@+id/btnPickAvatar"
+            android:gravity="center_vertical"
+            android:background="#2B2D31"
+            android:padding="8dp"
+            android:layout_marginBottom="8dp">
+            <TextView
+                android:id="@+id/tvActiveRoom"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="اختيار صورة/GIF"
+                android:text="# goats"
                 android:textColor="#FFFFFF"
-                android:backgroundTint="#383A40"
-                android:layout_marginEnd="6dp" />
+                android:textStyle="bold"
+                android:textSize="15sp" />
             <Button
-                android:id="@+id/btnPickEmoji"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="+ إضافة إيموجي (0/30)"
+                android:id="@+id/btnLaunchOverlayFromChat"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:text="فتح عائم"
+                android:textSize="11sp"
                 android:textColor="#FFFFFF"
-                android:backgroundTint="#383A40"
-                android:layout_marginStart="6dp" />
+                android:backgroundTint="#5865F2"
+                android:paddingHorizontal="10dp" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/lblTargetLang"
-            android:layout_width="wrap_content"
+        <ScrollView
+            android:id="@+id/inAppMsgScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="8dp">
+            <LinearLayout
+                android:id="@+id/inAppMsgContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="لغة الترجمة في الشات العائم"
-            android:textColor="#B5BAC1"
-            android:textSize="12sp" />
-        <Spinner
-            android:id="@+id/spTargetLang"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:background="#2B2D31"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="20dp" />
-
-        <Button
-            android:id="@+id/btnStart"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="حفظ وتشغيل الشات العائم"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#5865F2" />
-
+            android:orientation="horizontal"
+            android:gravity="bottom">
+            <EditText
+                android:id="@+id/etInAppMsg"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="اكتب رسالة..."
+                android:textColor="#FFFFFF"
+                android:textColorHint="#80848E"
+                android:maxLines="4"
+                android:inputType="textMultiLine"
+                android:background="#383A40"
+                android:padding="10dp"
+                android:layout_marginEnd="8dp" />
+            <Button
+                android:id="@+id/btnInAppSend"
+                android:layout_width="52dp"
+                android:layout_height="44dp"
+                android:text="➤"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#5865F2" />
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+
+</LinearLayout>
