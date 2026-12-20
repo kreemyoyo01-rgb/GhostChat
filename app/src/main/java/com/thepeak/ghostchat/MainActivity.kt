@@ -3,6 +3,10 @@ import kotlin.concurrent.thread
 import java.net.URL
 import org.json.JSONObject
 import android.app.AlertDialog
+import android.os.Looper
+import android.os.Handler
+import android.text.Editable
+import android.text.TextWatcher
 
 import android.content.Context
 import android.content.Intent
@@ -29,6 +33,12 @@ class MainActivity : AppCompatActivity() {
     private var selectedColor2 = "#9B59B6"
     private val MAX_EMOJIS = 30
     private var currentUiLang = "ar"
+    
+    private var maReplyUser: String? = null
+    private var maReplyText: String? = null
+    private val maTypingHandler = Handler(Looper.getMainLooper())
+    private var maStopTyping: Runnable? = null
+
     private var activeRoom = "goats"
     private var chatListener: ChildEventListener? = null
     private var chatRef: DatabaseReference? = null
@@ -328,11 +338,25 @@ class MainActivity : AppCompatActivity() {
                     val u = s.child("user").getValue(String::class.java) ?: "?"
                     val t = s.child("text").getValue(String::class.java) ?: ""
                     val c = s.child("color").getValue(String::class.java) ?: "#5865F2"
+                    val rUser = s.child("reply_to").getValue(String::class.java)
+                    val rText = s.child("reply_text").getValue(String::class.java)
+                    val dText = if (!rUser.isNullOrBlank()) {
+                        "┌─ ↩ @$rUser: ${rText ?: ""}\n\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
+                    } else {
+                        "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
+                    }
                     val tv = TextView(this@MainActivity).apply {
-                        text = "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
+                        text = dText
                         textSize = 14f
                         setPadding(8, 6, 8, 6)
                         setTextColor(try { Color.parseColor(c) } catch (_: Exception) { Color.WHITE })
+                        setOnClickListener {
+                            maReplyUser = u
+                            maReplyText = t
+                            val bar = findViewById<TextView>(R.id.tvInAppReplyBar)
+                            bar?.text = "↩ الرد على $u (اضغط للإلغاء)"
+                            bar?.visibility = View.VISIBLE
+                        }
                     }
                     msgContainer.addView(tv)
                     msgScroll.post { msgScroll.fullScroll(View.FOCUS_DOWN) }
@@ -351,7 +375,16 @@ class MainActivity : AppCompatActivity() {
             if (text.isNotEmpty()) {
                 val uName = etUserName.text.toString().trim().ifEmpty { "THE PEAK" }
                 FirebaseDatabase.getInstance().getReference("rooms/$activeRoom/messages").push().setValue(
-                    mapOf("user" to uName, "text" to text, "color" to selectedColor, "ts" to ServerValue.TIMESTAMP)
+                    mutableMapOf<String, Any>("user" to uName, "text" to text, "color" to selectedColor, "ts" to ServerValue.TIMESTAMP).also { m ->
+                        if (maReplyUser != null) {
+                            m["reply_to"] = maReplyUser!!
+                            m["reply_text"] = (maReplyText ?: "").take(45)
+                        }
+                        maReplyUser = null
+                        maReplyText = null
+                        findViewById<TextView>(R.id.tvInAppReplyBar)?.visibility = View.GONE
+                        FirebaseDatabase.getInstance().getReference("rooms/$activeRoom/typing/$uName").removeValue()
+                    }
                 )
                 etInAppMsg.setText("")
             }
@@ -421,7 +454,7 @@ class MainActivity : AppCompatActivity() {
         switchTab(0)
     }
 
-    private val currentAppVersion = 3.2
+    private val currentAppVersion = 3.3
 
     private fun checkForAppUpdate() {
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
