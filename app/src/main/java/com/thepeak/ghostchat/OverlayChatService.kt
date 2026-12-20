@@ -319,7 +319,7 @@ class OverlayChatService : Service() {
                     text = "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
                     setTextColor(if (u == "🤖 AI") Color.parseColor("#57F287") else Color.parseColor("#F2F3F5"))
                     textSize = 12f
-                    setPadding(0, 3, 0, 300)
+                    setPadding(0, 3, 0, 4)
                 }
                 msgContainer.addView(tv)
                 if (msgContainer.childCount > 25) msgContainer.removeViewAt(0)
