@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Switch
 import android.provider.Settings
 import android.util.Base64
 import android.view.View
@@ -159,6 +160,14 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         checkAppAccessControl()
+        
+        val swAutoFade = findViewById<Switch>(R.id.swAutoFade)
+        val fadePrefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
+        swAutoFade.isChecked = fadePrefs.getBoolean("auto_fade_chat", true)
+        swAutoFade.setOnCheckedChangeListener { _, isChecked ->
+            fadePrefs.edit().putBoolean("auto_fade_chat", isChecked).apply()
+        }
+
         checkForAppUpdate()
         setContentView(R.layout.activity_main)
 
