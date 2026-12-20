@@ -18,6 +18,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import android.text.Editable
+import android.text.TextWatcher
 import java.io.IOException
 import java.net.InetAddress
 
@@ -29,6 +31,12 @@ class OverlayChatService : Service() {
     private lateinit var dbRef: DatabaseReference
     private val mainHandler = Handler(Looper.getMainLooper())
     private var fadeRunnable: Runnable? = null
+    
+    private var replyToUser: String? = null
+    private var replyToText: String? = null
+    private var typingHandler = Handler(Looper.getMainLooper())
+    private var stopTypingRunnable: Runnable? = null
+
     private fun resetFadeTimer() {
         val scroll = overlayView.findViewById<ScrollView>(R.id.msgScroll) ?: return
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
@@ -156,11 +164,57 @@ class OverlayChatService : Service() {
             if (!hasFocus) disableKeyboardFocus()
         }
 
+        overlayView.findViewById<TextView>(R.id.tvOverlayReplyBar)?.setOnClickListener {
+            replyToUser = null
+            replyToText = null
+            it.visibility = View.GONE
+        }
+        etMsg.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val typingRef = dbRef.parent?.child("typing")?.child(userName)
+                if (!s.isNullOrBlank()) {
+                    typingRef?.setValue(ServerValue.TIMESTAMP)
+                    stopTypingRunnable?.let { typingHandler.removeCallbacks(it) }
+                    stopTypingRunnable = Runnable { typingRef?.removeValue() }
+                    typingHandler.postDelayed(stopTypingRunnable!!, 3000)
+                } else {
+                    typingRef?.removeValue()
+                }
+            }
+        })
+        dbRef.parent?.child("typing")?.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snap: DataSnapshot) {
+                val tvTyping = overlayView.findViewById<TextView>(R.id.tvOverlayTyping) ?: return
+                val others = mutableListOf<String>()
+                for (c in snap.children) {
+                    val key = c.key ?: continue
+                    if (key != userName) others.add(key)
+                }
+                if (others.isNotEmpty()) {
+                    tvTyping.text = "${others.joinToString(", ")} يكتب الآن..."
+                    tvTyping.visibility = View.VISIBLE
+                } else {
+                    tvTyping.visibility = View.GONE
+                }
+            }
+            override fun onCancelled(e: DatabaseError) {}
+        })
+
         btnSend.setOnClickListener {
             resetFadeTimer()
             val text = etMsg.text.toString().trim()
             if (text.isNotEmpty()) {
-                val msg = mapOf("user" to userName, "text" to text, "ts" to ServerValue.TIMESTAMP)
+                val msg = mutableMapOf<String, Any>("user" to userName, "text" to text, "ts" to ServerValue.TIMESTAMP)
+                if (replyToUser != null) {
+                    msg["reply_to"] = replyToUser!!
+                    msg["reply_text"] = (replyToText ?: "").take(45)
+                }
+                replyToUser = null
+                replyToText = null
+                overlayView.findViewById<TextView>(R.id.tvOverlayReplyBar)?.visibility = View.GONE
+                dbRef.parent?.child("typing")?.child(userName)?.removeValue()
                 dbRef.push().setValue(msg)
                 etMsg.setText("")
 
@@ -343,11 +397,26 @@ class OverlayChatService : Service() {
             override fun onChildAdded(snapshot: DataSnapshot, prev: String?) {
                 val u = snapshot.child("user").getValue(String::class.java) ?: "?"
                 val t = snapshot.child("text").getValue(String::class.java) ?: ""
+                val rUser = snapshot.child("reply_to").getValue(String::class.java)
+                val rText = snapshot.child("reply_text").getValue(String::class.java)
+                val displayTxt = if (!rUser.isNullOrBlank()) {
+                    "┌─ ↩ @$rUser: ${rText ?: ""}\n\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
+                } else {
+                    "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
+                }
                 val tv = TextView(this@OverlayChatService).apply {
-                    text = "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069"
+                    text = displayTxt
                     setTextColor(if (u == "🤖 AI") Color.parseColor("#57F287") else Color.parseColor("#F2F3F5"))
                     textSize = 12f
                     setPadding(0, 3, 0, 4)
+                    setOnClickListener {
+                        replyToUser = u
+                        replyToText = t
+                        val bar = overlayView.findViewById<TextView>(R.id.tvOverlayReplyBar)
+                        bar?.text = "↩ الرد على $u (اضغط للإلغاء)"
+                        bar?.visibility = View.VISIBLE
+                        resetFadeTimer()
+                    }
                 }
                 msgContainer.addView(tv)
                 if (msgContainer.childCount > 25) msgContainer.removeViewAt(0)
