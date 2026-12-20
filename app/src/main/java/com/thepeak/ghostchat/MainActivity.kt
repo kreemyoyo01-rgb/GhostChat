@@ -161,15 +161,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         checkAppAccessControl()
         
+        }
+
+        checkForAppUpdate()
+        setContentView(R.layout.activity_main)
         val swAutoFade = findViewById<Switch>(R.id.swAutoFade)
         val fadePrefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
         swAutoFade.isChecked = fadePrefs.getBoolean("auto_fade_chat", true)
         swAutoFade.setOnCheckedChangeListener { _, isChecked ->
             fadePrefs.edit().putBoolean("auto_fade_chat", isChecked).apply()
-        }
-
-        checkForAppUpdate()
-        setContentView(R.layout.activity_main)
 
         val prefs = getSharedPreferences("GhostChatPrefs", Context.MODE_PRIVATE)
         val sectionProfile = findViewById<View>(R.id.sectionProfile)
