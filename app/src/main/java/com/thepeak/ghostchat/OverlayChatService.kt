@@ -28,6 +28,19 @@ class OverlayChatService : Service() {
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var dbRef: DatabaseReference
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var fadeRunnable: Runnable? = null
+    private fun resetFadeTimer() {
+        val scroll = overlayView.findViewById<ScrollView>(R.id.msgScroll) ?: return
+        val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
+        val autoFade = prefs.getBoolean("auto_fade_chat", true)
+        fadeRunnable?.let { mainHandler.removeCallbacks(it) }
+        scroll.animate().alpha(1f).setDuration(150).start()
+        if (!autoFade) return
+        fadeRunnable = Runnable {
+            scroll.animate().alpha(0.15f).setDuration(500).start()
+        }
+        mainHandler.postDelayed(fadeRunnable!!, 4000L)
+    }
     private val httpClient = OkHttpClient.Builder()
         .dns(object : Dns {
             override fun lookup(hostname: String): List<InetAddress> {
@@ -99,7 +112,21 @@ class OverlayChatService : Service() {
         val btnSend = overlayView.findViewById<Button>(R.id.btnSend)
         val dragBar = overlayView.findViewById<TextView>(R.id.dragBar)
 
-        btnClose.setOnClickListener { stopSelf() }
+        btnClose.setOnClickListener {
+            chatBox.visibility = if (chatBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            if (chatBox.visibility == View.VISIBLE) resetFadeTimer()
+        }
+        dragBar.setOnClickListener {
+            if (chatBox.visibility != View.VISIBLE) {
+                chatBox.visibility = View.VISIBLE
+                resetFadeTimer()
+            }
+        }
+        overlayView.findViewById<ScrollView>(R.id.msgScroll)?.setOnTouchListener { _, _ ->
+            resetFadeTimer()
+            false
+        }
+        resetFadeTimer()
 
         btnTranslate.setOnClickListener {
             translateEnabled = !translateEnabled
@@ -130,6 +157,7 @@ class OverlayChatService : Service() {
         }
 
         btnSend.setOnClickListener {
+            resetFadeTimer()
             val text = etMsg.text.toString().trim()
             if (text.isNotEmpty()) {
                 val msg = mapOf("user" to userName, "text" to text, "ts" to ServerValue.TIMESTAMP)
@@ -324,12 +352,14 @@ class OverlayChatService : Service() {
                 msgContainer.addView(tv)
                 if (msgContainer.childCount > 25) msgContainer.removeViewAt(0)
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+            resetFadeTimer()
 
                 if (translateEnabled && t.length >= 3 && u != userName && u != "🤖 AI" && extractAiPrompt(t) == null) {
                     translateWithQwenOnline(t) { translated ->
                         if (translated != null) {
                             tv.text = "\u2066$u:\u2069 \u2068${t.replace("**", "")}\u2069\n\u2068↳ $translated\u2069"
                             scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+            resetFadeTimer()
                         }
                     }
                 }
