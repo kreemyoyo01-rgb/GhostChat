@@ -395,4 +395,13 @@
         </LinearLayout>
     </LinearLayout>
 
+
+    <Switch
+        android:id="@+id/swAutoFade"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="شفافية الرسائل تلقائياً بعد 4 ثوانٍ"
+        android:textColor="#FFFFFF"
+        android:checked="true"
+        android:padding="12dp" />
 </LinearLayout>
