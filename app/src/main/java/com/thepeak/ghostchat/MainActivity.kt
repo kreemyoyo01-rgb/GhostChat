@@ -421,7 +421,7 @@ class MainActivity : AppCompatActivity() {
         switchTab(0)
     }
 
-    private val currentAppVersion = 3.1
+    private val currentAppVersion = 3.2
 
     private fun checkForAppUpdate() {
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
