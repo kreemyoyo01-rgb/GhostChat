@@ -426,11 +426,11 @@ class MainActivity : AppCompatActivity() {
     private fun checkForAppUpdate() {
         val prefs = getSharedPreferences("ghostchat_prefs", MODE_PRIVATE)
         val fbBase = (prefs.getString("firebase_url", "") ?: "").trimEnd('/')
-        if (fbBase.isEmpty()) return
+        val fbUrl = if (fbBase.isEmpty()) "https://ghost-chat-3830e-default-rtdb.firebaseio.com" else fbBase
 
         thread {
             try {
-                val res = URL("$fbBase/config/app_update.json").readText()
+                val res = URL("$fbUrl/config/app_update.json").readText()
                 if (res.isBlank() || res == "null") return@thread
                 val json = JSONObject(res)
                 val latest = json.optDouble("latest_version", currentAppVersion)
