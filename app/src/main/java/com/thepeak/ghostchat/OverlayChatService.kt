@@ -173,6 +173,7 @@ class OverlayChatService : Service() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
             override fun afterTextChanged(s: Editable?) {
+                if (!::dbRef.isInitialized) return
                 val typingRef = dbRef.parent?.child("typing")?.child(userName)
                 if (!s.isNullOrBlank()) {
                     typingRef?.setValue(ServerValue.TIMESTAMP)
@@ -184,23 +185,7 @@ class OverlayChatService : Service() {
                 }
             }
         })
-        dbRef.parent?.child("typing")?.addValueEventListener(object : ValueEventListener {
-            override fun onDataChange(snap: DataSnapshot) {
-                val tvTyping = overlayView.findViewById<TextView>(R.id.tvOverlayTyping) ?: return
-                val others = mutableListOf<String>()
-                for (c in snap.children) {
-                    val key = c.key ?: continue
-                    if (key != userName) others.add(key)
-                }
-                if (others.isNotEmpty()) {
-                    tvTyping.text = "${others.joinToString(", ")} يكتب الآن..."
-                    tvTyping.visibility = View.VISIBLE
-                } else {
-                    tvTyping.visibility = View.GONE
-                }
-            }
-            override fun onCancelled(e: DatabaseError) {}
-        })
+
 
         btnSend.setOnClickListener {
             resetFadeTimer()
@@ -390,6 +375,23 @@ class OverlayChatService : Service() {
 
     private fun setupFirebase() {
         dbRef = FirebaseDatabase.getInstance().getReference("rooms/$roomId/messages")
+        dbRef.parent?.child("typing")?.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snap: DataSnapshot) {
+                val tvTyping = overlayView.findViewById<TextView>(R.id.tvOverlayTyping) ?: return
+                val others = mutableListOf<String>()
+                for (c in snap.children) {
+                    val key = c.key ?: continue
+                    if (key != userName) others.add(key)
+                }
+                if (others.isNotEmpty()) {
+                    tvTyping.text = "${others.joinToString(", ")} يكتب الآن..."
+                    tvTyping.visibility = View.VISIBLE
+                } else {
+                    tvTyping.visibility = View.GONE
+                }
+            }
+            override fun onCancelled(e: DatabaseError) {}
+        })
         val msgContainer = overlayView.findViewById<LinearLayout>(R.id.msgContainer)
         val scroll = overlayView.findViewById<ScrollView>(R.id.msgScroll)
 
