@@ -332,7 +332,9 @@ class MainActivity : AppCompatActivity() {
             tvActiveRoom.text = "# $room"
             msgContainer.removeAllViews()
             chatListener?.let { chatRef?.removeEventListener(it) }
+            FirebaseDatabase.getInstance().goOnline()
             chatRef = FirebaseDatabase.getInstance().getReference("rooms/$room/messages")
+            chatRef?.keepSynced(true)
             chatListener = object : ChildEventListener {
                 override fun onChildAdded(s: DataSnapshot, p: String?) {
                     val u = s.child("user").getValue(String::class.java) ?: "?"
