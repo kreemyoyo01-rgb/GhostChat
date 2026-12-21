@@ -26,6 +26,11 @@ jobs:
         with:
           gradle-version: 8.2.1
 
+      - name: Use Fixed Debug Keystore
+        run: |
+          mkdir -p ~/.android
+          echo "${{ secrets.DEBUG_KEYSTORE_B64 }}" | base64 -d > ~/.android/debug.keystore
+
       - name: Build Debug APK
         run: gradle assembleDebug
 
@@ -38,6 +43,6 @@ jobs:
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.3
-          name: GhostChat v3.3
+          tag_name: v3.4
+          name: GhostChat v3.4
           files: app/build/outputs/apk/debug/app-debug.apk
