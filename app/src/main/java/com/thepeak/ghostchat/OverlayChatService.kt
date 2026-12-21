@@ -69,7 +69,7 @@ class OverlayChatService : Service() {
         .build()
 
     private var userName = "THE PEAK"
-    private var roomId = "goats"
+    private var roomId = "general"
     private var translateEnabled = true
 
     private val claudeApiUrl = "https://api.anthropic.com/v1/messages"
@@ -80,7 +80,7 @@ class OverlayChatService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         userName = intent?.getStringExtra("USER_NAME") ?: "THE PEAK"
-        roomId = intent?.getStringExtra("ROOM_ID") ?: "goats"
+        roomId = intent?.getStringExtra("ROOM_ID") ?: "general"
         setupFirebase()
         return START_NOT_STICKY
     }
@@ -114,12 +114,17 @@ class OverlayChatService : Service() {
         val emojiBar = overlayView.findViewById<HorizontalScrollView>(R.id.emojiBar)
         val emojiContainer = overlayView.findViewById<LinearLayout>(R.id.emojiContainer)
         val btnClose = overlayView.findViewById<Button>(R.id.btnClose)
+        val btnMin = overlayView.findViewById<Button>(R.id.btnMin)
         val btnTranslate = overlayView.findViewById<Button>(R.id.btnTranslate)
         val btnEmoji = overlayView.findViewById<Button>(R.id.btnEmoji)
         val etMsg = overlayView.findViewById<EditText>(R.id.etMsg)
         val btnSend = overlayView.findViewById<Button>(R.id.btnSend)
         val dragBar = overlayView.findViewById<TextView>(R.id.dragBar)
 
+        btnMin?.setOnClickListener {
+            val isVisible = msgScroll.visibility == View.VISIBLE
+            msgScroll.visibility = if (isVisible) View.GONE else View.VISIBLE
+        }
         btnClose.setOnClickListener {
             stopSelf()
             chatBox.visibility = if (chatBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
