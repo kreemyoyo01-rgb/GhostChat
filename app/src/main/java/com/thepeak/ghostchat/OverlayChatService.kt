@@ -122,8 +122,10 @@ class OverlayChatService : Service() {
         val dragBar = overlayView.findViewById<TextView>(R.id.dragBar)
 
         btnMin?.setOnClickListener {
-            val isVisible = msgScroll.visibility == View.VISIBLE
-            msgScroll.visibility = if (isVisible) View.GONE else View.VISIBLE
+            val scroll = overlayView.findViewById<View>(R.id.msgScroll)
+            if (scroll != null) {
+                scroll.visibility = if (scroll.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
         }
         btnClose.setOnClickListener {
             stopSelf()
