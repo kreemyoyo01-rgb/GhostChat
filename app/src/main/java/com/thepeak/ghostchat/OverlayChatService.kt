@@ -121,6 +121,7 @@ class OverlayChatService : Service() {
         val dragBar = overlayView.findViewById<TextView>(R.id.dragBar)
 
         btnClose.setOnClickListener {
+            stopSelf()
             chatBox.visibility = if (chatBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             if (chatBox.visibility == View.VISIBLE) resetFadeTimer()
         }
@@ -374,7 +375,9 @@ class OverlayChatService : Service() {
     }
 
     private fun setupFirebase() {
+        FirebaseDatabase.getInstance().goOnline()
         dbRef = FirebaseDatabase.getInstance().getReference("rooms/$roomId/messages")
+        dbRef.keepSynced(true)
         dbRef.parent?.child("typing")?.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snap: DataSnapshot) {
                 val tvTyping = overlayView.findViewById<TextView>(R.id.tvOverlayTyping) ?: return
